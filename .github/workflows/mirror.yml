@@ -1,0 +1,29 @@
+name: Mirror verified packages
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - tag: v0.3.43
+            checksum: c142add69ccbd60cad0066e6cf1ff351bb024c2f51e9346178f1a0d792b3f706
+          - tag: ming-v0.1.17
+            checksum: cd646eb5a84459c3e6aa66adf05b72354d2dbdb0b25faaaa7599e338f39fca01
+    steps:
+      - name: Verify and publish binaries only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          gh release download "$TAG" -R ca-x/minghub -p SHA256SUMS -p '*.tar.gz' -p '*.zip' -p '*.apk' -p '*.exe'
+          echo '${{ matrix.checksum }}  SHA256SUMS' | sha256sum -c -
+          grep -E '\.(tar.gz|zip|apk|exe)$' SHA256SUMS > packages
+          mv packages SHA256SUMS
+          sha256sum -c SHA256SUMS
+          mapfile -t files < <(awk '{print $2}' SHA256SUMS)
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes 'Verified distribution mirror. Source archives contain the website only.' SHA256SUMS "${files[@]}"
