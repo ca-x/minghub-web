@@ -104,6 +104,15 @@ openssl rand -hex 24`
     <section id="download"><h2>{text('下载服务端和客户端','Download the server and clients')}</h2>
       <p>{text('在一台 Linux 主机安装鸣枢，其他设备安装鸣台或命令行客户端。Docker 离线部署需要同架构的 Linux 包和镜像。移动版供测试，iOS 需要自行签名。','Install MingHub on one Linux host and Ming or ming-cli on the devices. For offline Docker, get both Linux and Docker packages for your architecture. Mobile builds are for testing. Sign the iOS build before installing.')}</p>
       {groups.map(({name,tag,files},index)=><details open={index===0}><summary>{name}</summary><div class="links flex flex-wrap">{[...files,['SHA256SUMS','SHA256SUMS']].map(([label,file])=><a href={`${repo}/releases/download/${tag}/${file}`}>{label} ↓</a>)}</div></details>)}
+      <details id="aur">
+        <summary>{text('Arch Linux · 通过 AUR 安装鸣台','Arch Linux · Install Ming from the AUR')}</summary>
+        <p>{text('目前 AUR 的 0.1.16-1 仍从旧仓库下载，安装时可能返回 404。请先从上方下载 Linux 桌面包或对应架构的 GNU 命令行包。待 PKGBUILD 改用公开下载地址后，再使用以下命令。','The 0.1.16-1 AUR recipes still download from the private repository and may return 404. For now, use the Linux desktop archive or the GNU CLI archive for your architecture above. Use these commands once the PKGBUILDs point to the public releases.')}</p>
+        <p><a href="https://aur.archlinux.org/packages/ming-bin">ming-bin ↗</a> · {text('鸣台桌面版，仅支持 x86_64。','Ming desktop for x86_64 only.')}</p>
+        <pre><code>yay -S ming-bin</code></pre>
+        <p><a href="https://aur.archlinux.org/packages/ming-cli-bin">ming-cli-bin ↗</a> · {text('命令行客户端和后台服务，支持 x86_64、aarch64。','CLI and daemon for x86_64 and aarch64.')}</p>
+        <pre><code>yay -S ming-cli-bin</code></pre>
+        <p>{text('也可将 yay 替换为 paru。安装前请检查 PKGBUILD。通过 AUR 安装的客户端请用同一包管理器升级。','You can replace yay with paru. Review the PKGBUILD before installing. Use the same package manager for updates.')}</p>
+      </details>
     </section>
     <section id="deploy"><h2>{text('接入第一台设备','Connect your first device')}</h2>
       <p>{text('用 SHA256SUMS 校验下载包，解压 Linux 包并进入目录。把 et.example.org 换成设备可访问的域名或 IPv4。以下两种方式任选一种。','Verify the archive against SHA256SUMS. Extract the Linux package and enter its directory. Replace et.example.org with a reachable domain or IPv4 address. Choose one method.')}</p>
