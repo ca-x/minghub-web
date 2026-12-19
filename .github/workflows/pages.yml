@@ -2,6 +2,8 @@ name: Website
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,10 +18,22 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - name: Select stable public packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+          hub=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1)
+          ming=$(grep -E '^ming-v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1)
+          echo "HUB_TAG=$hub" >> "$GITHUB_ENV"
+          echo "MING_TAG=$ming" >> "$GITHUB_ENV"
       - run: npm ci && npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

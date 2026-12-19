@@ -8,8 +8,11 @@ const en = Astro.params.lang === 'en'
 const text = (zh:string, english:string) => en ? english : zh
 const base = import.meta.env.BASE_URL
 const repo = 'https://github.com/ca-x/minghub-web'
-const hub = 'v0.3.43'
-const ming = 'ming-v0.1.17'
+const hub = process.env.HUB_TAG || 'v0.3.43'
+const ming = process.env.MING_TAG || 'ming-v0.1.17'
+const image = `ghcr.io/ca-x/minghub:${hub.slice(1)}`
+const brand = text('鸣枢','MingHub')
+const server = text('鸣枢 MingHub','MingHub')
 const title = text('鸣枢 MingHub · 自建 EasyTier 组网控制台','MingHub · Self-hosted EasyTier console')
 const intro = text('在自己的服务器上运行鸣枢，批准设备接入，查看连接路径。设备无法直连时，由内置中继转发。','Run MingHub on your server. Approve devices, inspect connections and use the built-in relay when devices cannot connect directly.')
 const sections = {product:text('功能','Product'),compare:text('对比','Compare'),plans:text('套餐','Plans'),deploy:text('部署','Setup'),download:text('下载','Downloads')}
@@ -19,7 +22,7 @@ const views = [
   [text('鸣台客户端','Ming client'),text('client','desktop'),text('在外用笔记本访问家里的 NAS。鸣台显示虚拟 IP、延迟和中继状态。没有桌面的服务器可以运行 ming-cli。','Reach your home NAS from a laptop. Ming shows the virtual IP, latency and relay status. Use ming-cli on a server without a desktop.')],
 ]
 const alternatives = [
-  ['MingHub','#deploy',text('自建 EasyTier 控制台及中继','Self-hosted EasyTier console and relay'),text('想在网页审批设备、分配地址并检查中继路径。','Approve devices, assign addresses and inspect relay routes in a browser.')],
+  [server,'#deploy',text('自建 EasyTier 控制台及中继','Self-hosted EasyTier console and relay'),text('想在网页审批设备、分配地址并检查中继路径。','Approve devices, assign addresses and inspect relay routes in a browser.')],
   ['EasyTier','https://www.easytier.cn/',text('节点可以自行组网','Peer-managed network'),text('愿意直接在各节点配置网络名、密钥和连接地址。','Configure the network name, secret and peer addresses on each device.')],
   ['Tailscale','https://tailscale.com/docs/concepts/what-is-tailscale',text('官方托管协调服务','Hosted coordination service'),text('想沿用现有身份提供商登录，使用基于 WireGuard 的网络。','Sign in through your identity provider and connect over WireGuard.')],
   ['ZeroTier','https://docs.zerotier.com/controller/',text('ZeroTier Central 或自建控制器','ZeroTier Central or your own controller'),text('需要虚拟二层以太网，按网络 ID 加入并授权。','Join a virtual Ethernet network by ID and authorize its members.')],
@@ -30,8 +33,8 @@ const plans = [
   [text('旗舰版','Ultimate'),text('不限','Unlimited'),text('自定义 Magic DNS 后缀，例如 nas.home.arpa。','Choose a Magic DNS suffix, for example nas.home.arpa.')],
 ]
 const groups = [
-  {name:`MingHub ${hub}`,tag:hub,files:['amd64','arm64'].flatMap(arch=>[[`Linux ${arch}`,`minghub-linux-${arch}.tar.gz`],[`Docker ${arch}`,`minghub-image-${arch}.tar.gz`]])},
-  {name:`${text('鸣台','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],['macOS Apple Silicon','ming-macos-arm64.zip'],['Linux x64','ming-linux-x86_64.tar.gz'],['Android ARM64 · Debug','ming-android-arm64-debug.apk'],[text('iOS · 未签名','iOS · Unsigned'),'ming-ios-unsigned.zip']]},
+  {name:`${server} ${hub}`,tag:hub,files:['amd64','arm64'].flatMap(arch=>[[`Linux ${arch}`,`minghub-linux-${arch}.tar.gz`],[`Docker ${arch}`,`minghub-image-${arch}.tar.gz`]])},
+  {name:`${text('鸣台 Ming','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],['macOS Apple Silicon','ming-macos-arm64.zip'],['Linux x64','ming-linux-x86_64.tar.gz'],['Android ARM64 · Debug','ming-android-arm64-debug.apk'],[text('iOS · 未签名','iOS · Unsigned'),'ming-ios-unsigned.zip']]},
   {name:'ming-cli',tag:ming,files:['x86_64','aarch64'].flatMap(arch=>['unknown-linux-gnu','unknown-linux-musl','apple-darwin','pc-windows-msvc'].map((target,index)=>[`${['Linux GNU','Linux musl','macOS','Windows'][index]} ${arch}`,`ming-cli-${arch}-${target}.${index===3?'zip':'tar.gz'}`]))},
 ]
 const direct = `umask 077
@@ -61,7 +64,7 @@ openssl rand -hex 24`
 </head>
 <body>
   <header class="flex items-center justify-between">
-    <a class="brand flex items-center gap-2" href="#"><img src={`${base}brand.webp`} width="46" height="46" alt=""/>MingHub</a>
+    <a class="brand flex items-center gap-2" href="#"><img src={`${base}brand.webp`} width="46" height="46" alt=""/>{brand}</a>
     <nav class="flex">{Object.entries(sections).map(([id,label])=><a href={'#'+id}>{label}</a>)}</nav>
     <div class="flex items-center gap-3">
       <a id="language" lang={text('en','zh-CN')} href={base+text('en/','')}>{text('English','中文')}</a>
@@ -107,13 +110,13 @@ openssl rand -hex 24`
       <details open><summary>Linux · Bash</summary><pre><code>{direct}</code></pre></details>
       <details><summary>Docker Compose</summary>
         <p>{text('可联网时直接拉取公开镜像，解压 Linux 包后在同目录运行。','For an online install, pull the public image in the extracted Linux package directory.')}</p>
-        <pre><code>{`docker pull ghcr.io/ca-x/minghub:0.3.43
+        <pre><code>{`docker pull ${image}
 umask 077
 cp -n .env.example .env
 openssl rand -hex 24`}</code></pre>
         <p>{text('离线部署改用下面这组命令。','For offline installs use these commands instead.')}</p>
         <pre><code>{docker}</code></pre>
-        <p>{text('ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。在线设置 MINGHUB_IMAGE=ghcr.io/ca-x/minghub:0.3.43，离线设置 MINGHUB_IMAGE=minghub:local。','For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password. Set MINGHUB_IMAGE=ghcr.io/ca-x/minghub:0.3.43 online or MINGHUB_IMAGE=minghub:local offline.')}</p>
+        <p>{text(`ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。在线设置 MINGHUB_IMAGE=${image}，离线设置 MINGHUB_IMAGE=minghub:local。`,`For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password. Set MINGHUB_IMAGE=${image} online or MINGHUB_IMAGE=minghub:local offline.`)}</p>
         <pre><code>docker compose -f compose.yaml -f compose.relay.yaml up -d</code></pre>
       </details>
       <ol class="list-decimal pl-6">
@@ -124,6 +127,6 @@ openssl rand -hex 24`}</code></pre>
       </ol>
     </section>
   </main>
-  <footer class="flex justify-between"><a href="#">MingHub ↑</a><a href={`${repo}/issues`}>{text('反馈问题','Report an issue')} ↗</a></footer>
+  <footer class="flex justify-between"><a href="#">{brand} ↑</a><a href={`${repo}/issues`}>{text('反馈问题','Report an issue')} ↗</a></footer>
   <script src="../site.ts"></script>
 </body></html>
