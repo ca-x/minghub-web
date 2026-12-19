@@ -29,11 +29,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | {tag_name, assets: [.assets[] | select(.state == "uploaded" and .size > 0) | .browser_download_url]}' > "$RUNNER_TEMP/releases.json"
+          tags=$(jq -r .tag_name "$RUNNER_TEMP/releases.json")
           hub=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1)
           ming=$(grep -E '^ming-v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1)
           echo "HUB_TAG=$hub" >> "$GITHUB_ENV"
           echo "MING_TAG=$ming" >> "$GITHUB_ENV"
+          urls=$(jq -sc --arg hub "$hub" --arg ming "$ming" '[.[] | select(.tag_name == $hub or .tag_name == $ming) | .assets[]]' "$RUNNER_TEMP/releases.json")
+          echo "RELEASE_URLS=$urls" >> "$GITHUB_ENV"
       - run: npm ci && npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

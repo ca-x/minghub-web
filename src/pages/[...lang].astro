@@ -17,7 +17,7 @@ const title = text('鸣枢 MingHub · 自建 EasyTier 组网控制台','MingHub 
 const intro = text('在自己的服务器上运行鸣枢，批准设备接入，查看连接路径。设备无法直连时，由内置中继转发。','Run MingHub on your server. Approve devices, inspect connections and use the built-in relay when devices cannot connect directly.')
 const sections = {product:text('功能','Product'),compare:text('对比','Compare'),plans:text('套餐','Plans'),deploy:text('部署','Setup'),download:text('下载','Downloads')}
 const views = [
-  [text('终端看板','Device board'),text('board','board-en'),text('按 CPU 占用排序，找出负载最高的主机。最近一小时的曲线保存在内存中。需要支持指标上报的客户端主动开启，鸣台 0.1.17 暂不提供上报。','Sort by CPU use and inspect the last hour of samples held in memory. Reporting requires a compatible client and explicit opt-in. Ming 0.1.17 cannot send metrics.')],
+  [text('终端看板','Device board'),text('board','board-en'),text('按 CPU 占用排序，找出负载最高的主机。最近一小时的曲线保存在内存中。桌面版鸣台 0.1.19 起可分别开启设备信息和实时负载上报，默认关闭。','Sort by CPU use and inspect the last hour of samples held in memory. Starting with Ming desktop 0.1.19, device details and live metrics are separate options. Both are off by default.')],
   [text('网络与设备','Networks'),text('overview','english'),text('给办公电脑分配固定 IP。临时协作时，分别设置加入截止时间和设备失效时间。每台新设备都要经过审批。','Assign a fixed IP to your workstation. For a contractor, set a deadline to join and a separate time for access to expire. Approve each new device.')],
   [text('鸣台客户端','Ming client'),text('client','desktop'),text('在外用笔记本访问家里的 NAS。鸣台显示虚拟 IP、延迟和中继状态。没有桌面的服务器可以运行 ming-cli。','Reach your home NAS from a laptop. Ming shows the virtual IP, latency and relay status. Use ming-cli on a server without a desktop.')],
 ]
@@ -37,6 +37,12 @@ const groups = [
   {name:`${text('鸣台 Ming','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],['macOS Apple Silicon','ming-macos-arm64.zip'],['Linux x64','ming-linux-x86_64.tar.gz'],['Android ARM64 · Debug','ming-android-arm64-debug.apk'],[text('iOS · 未签名','iOS · Unsigned'),'ming-ios-unsigned.zip']]},
   {name:'ming-cli',tag:ming,files:['x86_64','aarch64'].flatMap(arch=>['unknown-linux-gnu','unknown-linux-musl','apple-darwin','pc-windows-msvc'].map((target,index)=>[`${['Linux GNU','Linux musl','macOS','Windows'][index]} ${arch}`,`ming-cli-${arch}-${target}.${index===3?'zip':'tar.gz'}`]))},
 ]
+const assets = process.env.RELEASE_URLS && new Set<string>(JSON.parse(process.env.RELEASE_URLS))
+function download(tag:string, file:string) {
+  const url = `${repo}/releases/download/${tag}/${file}`
+  if (assets && !assets.has(url)) throw new Error(`Missing public release asset: ${url}`)
+  return url
+}
 const direct = `umask 077
 read -rsp 'Admin password: ' MINGHUB_ADMIN_PASSWORD; echo
 export MINGHUB_ADMIN_PASSWORD
@@ -103,7 +109,7 @@ openssl rand -hex 24`
     </section>
     <section id="download"><h2>{text('下载服务端和客户端','Download the server and clients')}</h2>
       <p>{text('在一台 Linux 主机安装鸣枢，其他设备安装鸣台或命令行客户端。Docker 离线部署需要同架构的 Linux 包和镜像。移动版供测试，iOS 需要自行签名。','Install MingHub on one Linux host and Ming or ming-cli on the devices. For offline Docker, get both Linux and Docker packages for your architecture. Mobile builds are for testing. Sign the iOS build before installing.')}</p>
-      {groups.map(({name,tag,files},index)=><details open={index===0}><summary>{name}</summary><div class="links flex flex-wrap">{[...files,['SHA256SUMS','SHA256SUMS']].map(([label,file])=><a href={`${repo}/releases/download/${tag}/${file}`}>{label} ↓</a>)}</div></details>)}
+      {groups.map(({name,tag,files},index)=><details open={index===0}><summary>{name}</summary><div class="links flex flex-wrap">{[...files,['SHA256SUMS','SHA256SUMS']].map(([label,file])=><a href={download(tag,file)}>{label} ↓</a>)}</div></details>)}
       <details id="aur">
         <summary>{text('Arch Linux · 通过 AUR 安装鸣台','Arch Linux · Install Ming from the AUR')}</summary>
         <p>{text('目前 AUR 的 0.1.16-1 仍从旧仓库下载，安装时可能返回 404。请先从上方下载 Linux 桌面包或对应架构的 GNU 命令行包。待 PKGBUILD 改用公开下载地址后，再使用以下命令。','The 0.1.16-1 AUR recipes still download from the private repository and may return 404. For now, use the Linux desktop archive or the GNU CLI archive for your architecture above. Use these commands once the PKGBUILDs point to the public releases.')}</p>
