@@ -1,0 +1,38 @@
+const theme = document.querySelector<HTMLSelectElement>('#theme')!
+const root = document.documentElement
+theme.value = root.style.colorScheme || 'system'
+theme.onchange = () => {
+  root.style.colorScheme = theme.value === 'system' ? '' : theme.value
+  try { localStorage.setItem('mingTheme',theme.value) } catch {}
+}
+const language = document.querySelector<HTMLAnchorElement>('#language')!
+language.onclick = () => { language.hash = location.hash }
+const buttons = document.querySelectorAll('.switch button')
+buttons.forEach(button => button.addEventListener('click', () => {
+  buttons.forEach(item => {
+    item.setAttribute('aria-pressed', String(item === button))
+    document.getElementById(item.getAttribute('aria-controls')!)!.hidden = item !== button
+  })
+}))
+
+const product = '720c5505-1636-4263-b218-f66a8863851a'
+const english = root.lang === 'en'
+const money = new Intl.NumberFormat(root.lang,{style:'currency', currency:'CNY', minimumFractionDigits:0})
+function amount(cents:number) {
+  if (!Number.isSafeInteger(cents) || cents < 0) throw Error('Invalid price')
+  return money.format(cents/100)
+}
+async function prices() {
+  const response = await fetch(`https://store.czyt.eu.org/api/products/${product}`,{
+    credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(8000)
+  })
+  if (!response.ok) return
+  const catalog = await response.json()
+  if (catalog.mode !== 'production' || !Array.isArray(catalog.items)) return
+  for (const {sku,total,renewTotal} of catalog.items) {
+    if (sku?.product !== product || !sku.enabled || sku.days !== 365 || ![2,3].includes(sku.tier)) continue
+    const output = document.querySelector<HTMLOutputElement>(`output[data-tier="${sku.tier}"]`)!
+    output.value = english ? `${amount(total)} / year · Renew ${amount(renewTotal)}` : `${amount(total)} / 年 · 续费 ${amount(renewTotal)}`
+  }
+}
+prices().catch(() => {})

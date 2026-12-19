@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+:root {
+  color-scheme: light dark;
+  --paper:light-dark(#f7faf8,#0b1918);
+  --ink:light-dark(#102e2c,#f0faf6);
+  --soft:light-dark(#465e5c,#abc6c2);
+  --teal:light-dark(#007566,#62e4c4);
+  --edge:light-dark(#cbded9,#36524d);
+  --surface:light-dark(white,#17312e);
+  background:var(--paper); color:var(--ink);
+  font: 16px/1.75 'Manrope Variable',system-ui,sans-serif;
+  scroll-padding-top:2rem;
+}
+body {margin:auto;font-variant-numeric:tabular-nums}
+header,section,footer {width:min(1100px,90%);margin:auto}
+header,footer {font-size:14px;font-weight:700;padding:18px 0;gap:12px}
+header {flex-wrap:wrap}
+.brand {font-size:24px;letter-spacing:-.05em}
+nav {gap:clamp(16px,3vw,50px)}
+a,button,select,summary {display:inline-flex;align-items:center;min-height:44px;cursor:pointer;transition:color .18s,background-color .18s,transform .18s}
+select {border:1px solid var(--edge);border-radius:9px;padding:0 8px;background:var(--surface);max-width:105px}
+a:hover,summary:hover,button:hover {color:var(--teal)}
+:focus-visible {outline:3px solid var(--teal);outline-offset:4px}
+.mesh {pointer-events:none}
+.hero {isolation:isolate;padding:clamp(62px,7vw,110px) 5% 50px}
+.mesh {position:absolute;bottom:-12%;left:0;width:100%;height:94%;fill:none;stroke:var(--teal);opacity:.28;z-index:-1;mask-image:linear-gradient(90deg,black,transparent 33% 67%,black)}
+h1,h2 {font-weight:800;letter-spacing:-.045em;line-height:1.16;text-wrap:balance}
+h1 {font-size:clamp(37px,6vw,90px)}
+h1 span {color:var(--teal);white-space:nowrap}
+p,li {color:var(--soft);max-width:65ch;text-wrap:pretty;overflow-wrap:anywhere}
+.hero p {margin:24px auto 30px;max-width:min(57ch,31em)}
+.cta {background:var(--teal);color:var(--paper);padding:12px 24px;border-radius:12px;gap:16px;font-weight:800}
+.cta:hover {transform:translateY(-2px);color:var(--paper)}
+.switch {margin:0 auto 20px;gap:6px}
+button {padding:0 16px;font-size:14px;font-weight:700;color:var(--soft);border-bottom:2px solid transparent}
+button[aria-pressed=true] {color:var(--teal);border-color:currentColor}
+figure a {display:block;overflow:hidden;border-radius:16px;border:1px solid var(--edge);box-shadow:0 30px 80px -38px #02685355;cursor:zoom-in}
+figure img {width:100%;height:auto}
+figcaption {display:flex;justify-content:space-between;gap:16px;padding:30px 0;flex-wrap:wrap}
+small {font-size:14px;color:var(--soft)}
+section:not(#product) {margin-top:clamp(66px,9vw,130px)}
+h2 {font-size:clamp(30px,4vw,52px);margin-bottom:20px}
+section>p {margin-bottom:36px}
+.line {display:grid;grid-template-columns:1fr 2fr 3fr;gap:24px;border-top:1px solid var(--edge);padding:24px 0;align-items:baseline}
+.line a,.links a,footer a {color:var(--teal);font-weight:800}
+.line a:hover,.links a:hover,footer a:hover {text-decoration:underline}
+.plans {margin-bottom:28px}
+article {border-top:3px solid var(--teal);padding-top:24px;display:flex;flex-direction:column}
+h3,summary {font-weight:800}
+article strong {display:block;font-size:clamp(26px,2.6vw,36px);letter-spacing:-.04em;margin:6px 0}
+article p {flex:1}
+output {display:block;font-weight:800;margin-top:20px;color:var(--teal)}
+details {border-top:1px solid var(--edge);padding:12px 0}
+summary {display:flex;justify-content:space-between}
+summary::after {content:'+';color:var(--teal)}
+details[open] summary::after {content:'−'}
+.links {column-gap:32px}
+pre {padding:20px;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:auto;font-size:14px;margin:12px 0}
+li {margin-top:16px;max-width:none;overflow-wrap:anywhere}
+footer {margin-top:90px;border-top:1px solid var(--edge)}
+@media(max-width:760px){
+  header {gap:4px}
+  nav {order:3;width:100%;justify-content:space-between;gap:0}
+  .brand {font-size:19px;gap:3px}
+  .brand img {width:32px}
+  .hero {padding:42px 5% 34px}
+  h1 {font-size:clamp(36px,10vw,64px)}
+  h1 span {display:block}
+  .mesh {height:55%}
+  button {padding:0 5px}
+  .line {grid-template-columns:1fr;gap:4px;padding:16px 0}
+  figure a {border-radius:8px}
+  figcaption {padding:20px 0}
+}
+@media(prefers-reduced-motion:reduce){* {transition:none}}

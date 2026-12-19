@@ -1,0 +1,129 @@
+---
+import '@fontsource-variable/manrope/index.css'
+import '../style.css'
+export function getStaticPaths() {
+  return [undefined,'en'].map(lang => ({params:{lang}}))
+}
+const en = Astro.params.lang === 'en'
+const text = (zh:string, english:string) => en ? english : zh
+const base = import.meta.env.BASE_URL
+const repo = 'https://github.com/ca-x/minghub-web'
+const hub = 'v0.3.43'
+const ming = 'ming-v0.1.17'
+const title = text('鸣枢 MingHub · 自建 EasyTier 组网控制台','MingHub · Self-hosted EasyTier console')
+const intro = text('在自己的服务器上运行鸣枢，批准设备接入，查看连接路径。设备无法直连时，由内置中继转发。','Run MingHub on your server. Approve devices, inspect connections and use the built-in relay when devices cannot connect directly.')
+const sections = {product:text('功能','Product'),compare:text('对比','Compare'),plans:text('套餐','Plans'),deploy:text('部署','Setup'),download:text('下载','Downloads')}
+const views = [
+  [text('终端看板','Device board'),text('board','board-en'),text('按 CPU 占用排序，找出负载最高的主机。最近一小时的曲线保存在内存中。需要支持指标上报的客户端主动开启，鸣台 0.1.17 暂不提供上报。','Sort by CPU use and inspect the last hour of samples held in memory. Reporting requires a compatible client and explicit opt-in. Ming 0.1.17 cannot send metrics.')],
+  [text('网络与设备','Networks'),text('overview','english'),text('给办公电脑分配固定 IP。临时协作时，分别设置加入截止时间和设备失效时间。每台新设备都要经过审批。','Assign a fixed IP to your workstation. For a contractor, set a deadline to join and a separate time for access to expire. Approve each new device.')],
+  [text('鸣台客户端','Ming client'),text('client','desktop'),text('在外用笔记本访问家里的 NAS。鸣台显示虚拟 IP、延迟和中继状态。没有桌面的服务器可以运行 ming-cli。','Reach your home NAS from a laptop. Ming shows the virtual IP, latency and relay status. Use ming-cli on a server without a desktop.')],
+]
+const alternatives = [
+  ['MingHub','#deploy',text('自建 EasyTier 控制台及中继','Self-hosted EasyTier console and relay'),text('想在网页审批设备、分配地址并检查中继路径。','Approve devices, assign addresses and inspect relay routes in a browser.')],
+  ['EasyTier','https://www.easytier.cn/',text('节点可以自行组网','Peer-managed network'),text('愿意直接在各节点配置网络名、密钥和连接地址。','Configure the network name, secret and peer addresses on each device.')],
+  ['Tailscale','https://tailscale.com/docs/concepts/what-is-tailscale',text('官方托管协调服务','Hosted coordination service'),text('想沿用现有身份提供商登录，使用基于 WireGuard 的网络。','Sign in through your identity provider and connect over WireGuard.')],
+  ['ZeroTier','https://docs.zerotier.com/controller/',text('ZeroTier Central 或自建控制器','ZeroTier Central or your own controller'),text('需要虚拟二层以太网，按网络 ID 加入并授权。','Join a virtual Ethernet network by ID and authorize its members.')],
+]
+const plans = [
+  [text('免费版','Free'),'50',text('用虚拟 IP 访问设备，不含 Magic DNS。','Connect by virtual IP. Magic DNS is not included.')],
+  [text('专业版','Professional'),'200',text('开启 Magic DNS，用 nas.et.net 这样的名称访问设备。','Enable Magic DNS for names such as nas.et.net.')],
+  [text('旗舰版','Ultimate'),text('不限','Unlimited'),text('自定义 Magic DNS 后缀，例如 nas.home.arpa。','Choose a Magic DNS suffix, for example nas.home.arpa.')],
+]
+const groups = [
+  {name:`MingHub ${hub}`,tag:hub,files:['amd64','arm64'].flatMap(arch=>[[`Linux ${arch}`,`minghub-linux-${arch}.tar.gz`],[`Docker ${arch}`,`minghub-image-${arch}.tar.gz`]])},
+  {name:`${text('鸣台','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],['macOS Apple Silicon','ming-macos-arm64.zip'],['Linux x64','ming-linux-x86_64.tar.gz'],['Android ARM64 · Debug','ming-android-arm64-debug.apk'],[text('iOS · 未签名','iOS · Unsigned'),'ming-ios-unsigned.zip']]},
+  {name:'ming-cli',tag:ming,files:['x86_64','aarch64'].flatMap(arch=>['unknown-linux-gnu','unknown-linux-musl','apple-darwin','pc-windows-msvc'].map((target,index)=>[`${['Linux GNU','Linux musl','macOS','Windows'][index]} ${arch}`,`ming-cli-${arch}-${target}.${index===3?'zip':'tar.gz'}`]))},
+]
+const direct = `umask 077
+read -rsp 'Admin password: ' MINGHUB_ADMIN_PASSWORD; echo
+export MINGHUB_ADMIN_PASSWORD
+export MINGHUB_HOST=et.example.org
+./minghub`
+const docker = `docker load -i minghub-image-amd64.tar.gz
+umask 077
+cp -n .env.example .env
+openssl rand -hex 24`
+---
+<!DOCTYPE html>
+<html lang={text('zh-CN','en')}>
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <script is:inline>
+    try { const mode=localStorage.getItem('mingTheme'); if(['dark','light'].includes(mode)) document.documentElement.style.colorScheme=mode } catch {}
+  </script>
+  <title>{title}</title><meta name="description" content={intro}/>
+  <link rel="icon" href={`${base}brand.webp`}/>
+  <link rel="alternate" hreflang="zh-CN" href={new URL(base,Astro.site)}/>
+  <link rel="alternate" hreflang="en" href={new URL(base+'en/',Astro.site)}/>
+  <link rel="canonical" href={Astro.url}/>
+  <meta property="og:image" content={new URL(base+views[0][1]+'.webp',Astro.site)}/>
+</head>
+<body>
+  <header class="flex items-center justify-between">
+    <a class="brand flex items-center gap-2" href="#"><img src={`${base}brand.webp`} width="46" height="46" alt=""/>MingHub</a>
+    <nav class="flex">{Object.entries(sections).map(([id,label])=><a href={'#'+id}>{label}</a>)}</nav>
+    <div class="flex items-center gap-3">
+      <a id="language" lang={text('en','zh-CN')} href={base+text('en/','')}>{text('English','中文')}</a>
+      <select id="theme" aria-label={text('主题','Theme')}>
+        <option value="system">{text('跟随系统','System')}</option><option value="light">{text('浅色','Light')}</option><option value="dark">{text('深色','Dark')}</option>
+      </select>
+    </div>
+  </header>
+  <main>
+    <div class="hero text-center relative">
+      <svg class="mesh" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+        {Array.from({length:23},(_,index)=><path d={`M-20 ${80+index*14} C220 ${400-index*15} 270 ${90+index*18} 620 430 S1090 ${index*12} 1460 ${260-index*9}`}/>)}
+      </svg>
+      <h1>{text('把异地设备连成','Your devices, ')}<span>{text('一个局域网','one network')}</span></h1>
+      <p>{intro}</p><a class="cta" href="#download">{text('下载鸣枢与鸣台','Get MingHub and Ming')} <span aria-hidden="true">↓</span></a>
+    </div>
+    <section id="product" aria-label={sections.product}>
+      <div class="switch flex justify-center">{views.map(([label],index)=><button aria-pressed={index===0?'true':'false'} aria-controls={`shot${index}`}>{label}</button>)}</div>
+      {views.map(([label,image,description],index)=><figure id={`shot${index}`} hidden={index!==0}>
+        <a href={`${base}${image}.webp`} target="_blank" rel="noopener"><img width={index===2?1080:1440} height={index===2?740:index===0?920:en?1020:990} loading={index===0?'eager':'lazy'} src={`${base}${image}.webp`} alt={label}/></a>
+        <figcaption><p>{description}</p><small>{text('演示数据 · 点击截图放大','Sample data · Open image to enlarge')}</small></figcaption>
+      </figure>)}
+    </section>
+    <section id="compare"><h2>{text('哪种组网方式适合你？','Who runs your network?')}</h2>
+      <p>{text('鸣枢运行在你自己的 Linux 服务器上，设备可以使用鸣台或兼容的 EasyTier 官方客户端。点击产品名查看各自的部署方式。','MingHub runs on your Linux server. Connect using Ming or a compatible EasyTier client. Select a product to read its documentation.')}</p>
+      {alternatives.map(([name,url,control,usage])=><div class="line"><a href={url}>{name} ↗</a><strong>{control}</strong><p>{usage}</p></div>)}
+    </section>
+    <section id="plans"><h2>{text('按设备数量选择套餐','Choose by device count')}</h2>
+      <p>{text('所有工作区共用额度。同一台机器加入多个网络只计一次。待审批和已撤销的设备不占额度。','Workspaces share one quota. Each machine counts once across networks. Pending and revoked devices do not count.')}</p>
+      <div class="plans grid md:grid-cols-3 gap-8">
+        {plans.map(([name,limit,dns],index)=><article><h3>{name}</h3><strong>{limit} {text('台设备','devices')}</strong><p>{dns}</p>
+          <output data-tier={index+1}>{index===0?'¥0':text('请在控制台查看价格','Check price in the console')}</output>
+        </article>)}
+      </div>
+      <small>{text('人民币计价，实际金额以结算页为准。在鸣枢「关于 → 升级授权」购买或导入 .vk 文件。在线授权绑定一台实例。','Prices are in CNY. Confirm the amount at checkout. Open About → Upgrade license to buy or import a .vk file. Each online license covers one instance.')}</small>
+    </section>
+    <section id="download"><h2>{text('下载服务端和客户端','Download the server and clients')}</h2>
+      <p>{text('在一台 Linux 主机安装鸣枢，其他设备安装鸣台或命令行客户端。Docker 离线部署需要同架构的 Linux 包和镜像。移动版供测试，iOS 需要自行签名。','Install MingHub on one Linux host and Ming or ming-cli on the devices. For offline Docker, get both Linux and Docker packages for your architecture. Mobile builds are for testing. Sign the iOS build before installing.')}</p>
+      {groups.map(({name,tag,files},index)=><details open={index===0}><summary>{name}</summary><div class="links flex flex-wrap">{[...files,['SHA256SUMS','SHA256SUMS']].map(([label,file])=><a href={`${repo}/releases/download/${tag}/${file}`}>{label} ↓</a>)}</div></details>)}
+    </section>
+    <section id="deploy"><h2>{text('接入第一台设备','Connect your first device')}</h2>
+      <p>{text('用 SHA256SUMS 校验下载包，解压 Linux 包并进入目录。把 et.example.org 换成设备可访问的域名或 IPv4。以下两种方式任选一种。','Verify the archive against SHA256SUMS. Extract the Linux package and enter its directory. Replace et.example.org with a reachable domain or IPv4 address. Choose one method.')}</p>
+      <details open><summary>Linux · Bash</summary><pre><code>{direct}</code></pre></details>
+      <details><summary>Docker Compose</summary>
+        <p>{text('可联网时直接拉取公开镜像，解压 Linux 包后在同目录运行。','For an online install, pull the public image in the extracted Linux package directory.')}</p>
+        <pre><code>{`docker pull ghcr.io/ca-x/minghub:0.3.43
+umask 077
+cp -n .env.example .env
+openssl rand -hex 24`}</code></pre>
+        <p>{text('离线部署改用下面这组命令。','For offline installs use these commands instead.')}</p>
+        <pre><code>{docker}</code></pre>
+        <p>{text('ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。在线设置 MINGHUB_IMAGE=ghcr.io/ca-x/minghub:0.3.43，离线设置 MINGHUB_IMAGE=minghub:local。','For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password. Set MINGHUB_IMAGE=ghcr.io/ca-x/minghub:0.3.43 online or MINGHUB_IMAGE=minghub:local offline.')}</p>
+        <pre><code>docker compose -f compose.yaml -f compose.relay.yaml up -d</code></pre>
+      </details>
+      <ol class="list-decimal pl-6">
+        <li>{text('允许设备访问 TCP 22020 和首个内置中继的 TCP、UDP 11010。不要将管理端口 8080 直接暴露到公网。','Allow clients to reach TCP 22020 and the first relay on TCP and UDP 11010. Keep port 8080 off the public internet.')}</li>
+        <li>{text('在服务器本机访问 http://127.0.0.1:8080，使用 admin 和首次密码登录。远程管理先在电脑上运行以下命令。','Open http://127.0.0.1:8080 and sign in as admin with your initial password. For remote access, run this on your computer first.')}
+          <pre><code>ssh -L 8080:127.0.0.1:8080 user@server</code></pre></li>
+        <li>{text('新建网络，在「接入设备」生成链接。用鸣台打开链接，在控制台核对机器 ID 后批准。第二台设备加入后，通过虚拟 IP 访问第一台。','Create a network and generate an enrollment link. Open it in Ming, verify the machine ID and approve it in the console. Join a second device to reach the first by virtual IP.')}</li>
+      </ol>
+    </section>
+  </main>
+  <footer class="flex justify-between"><a href="#">MingHub ↑</a><a href={`${repo}/issues`}>{text('反馈问题','Report an issue')} ↗</a></footer>
+  <script src="../site.ts"></script>
+</body></html>

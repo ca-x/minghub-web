@@ -20,10 +20,8 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
-          gh release download "$TAG" -R ca-x/minghub -p SHA256SUMS -p '*.tar.gz' -p '*.zip' -p '*.apk' -p '*.exe'
+          gh release download "$TAG" -R ca-x/minghub -p SHA256SUMS -p '*.tar.gz' -p '*.zip' -p '*.apk' -p '*.exe' -p easytier.bin -p latest.json -p latest.json.sig
           echo '${{ matrix.checksum }}  SHA256SUMS' | sha256sum -c -
-          grep -E '\.(tar.gz|zip|apk|exe)$' SHA256SUMS > packages
-          mv packages SHA256SUMS
           sha256sum -c SHA256SUMS
           mapfile -t files < <(awk '{print $2}' SHA256SUMS)
           gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes 'Verified distribution mirror. Source archives contain the website only.' SHA256SUMS "${files[@]}"
