@@ -18,9 +18,9 @@ To reach your home NAS while traveling, join the NAS and your laptop to the same
 | Deploy Docker offline | The Linux archive with the Compose files and `minghub-image-*.tar.gz` for the same version and architecture |
 | Join a network from a desktop | [Ming](https://ca-x.github.io/minghub-web/en/#download) for Windows x64, macOS on Apple Silicon or Linux x64 |
 | Join from a headless machine | [ming-cli](https://ca-x.github.io/minghub-web/en/#download) for Linux, Windows or macOS. Choose Linux GNU for a standard Arch Linux installation |
-| Test on mobile | The Android ARM64 debug APK or the unsigned iOS build. Sign the iOS build before installing it |
+| Test on mobile | Android ARM64 debug APKs and unsigned iOS packages are optional and may arrive later than desktop builds. Sign the iOS build before installing it |
 
-GitHub's **Latest** label points to the server. Ming and ming-cli use separate [ming-v releases](https://github.com/ca-x/minghub-web/releases?q=ming-v). Verify downloads against `SHA256SUMS` from the matching release.
+GitHub's **Latest** label points to the server. Ming and ming-cli use separate [ming-v releases](https://github.com/ca-x/minghub-web/releases?q=ming-v). Verify downloads against `SHA256SUMS` from the matching release. Separately published mobile packages have their own `.sha256` files.
 
 This repository hosts the website and public binaries. Pick an installer or package under **Assets**. GitHub's automatic **Source code** archives contain a snapshot of the website repository, not the MingHub or Ming application source.
 

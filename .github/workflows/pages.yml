@@ -4,6 +4,8 @@ on:
     branches: [main]
   release:
     types: [published]
+  repository_dispatch:
+    types: [mobile-packages]
   workflow_dispatch:
 permissions:
   contents: read

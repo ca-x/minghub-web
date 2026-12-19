@@ -32,12 +32,22 @@ const plans = [
   [text('专业版','Professional'),'200',text('开启 Magic DNS，用 nas.et.net 这样的名称访问设备。','Enable Magic DNS for names such as nas.et.net.')],
   [text('旗舰版','Ultimate'),text('不限','Unlimited'),text('自定义 Magic DNS 后缀，例如 nas.home.arpa。','Choose a Magic DNS suffix, for example nas.home.arpa.')],
 ]
+const assets = process.env.RELEASE_URLS && new Set<string>(JSON.parse(process.env.RELEASE_URLS))
+const mobile = [
+  ['Android ARM64 · Debug','ming-android-arm64-debug.apk'],
+  [text('iOS · 未签名','iOS · Unsigned'),'ming-ios-unsigned.zip'],
+].flatMap(([label,file]) => {
+  const url = `${repo}/releases/download/${ming}/${file}`
+  if (assets && !assets.has(url)) return []
+  if (ming === 'ming-v0.1.17') return [[label,file]]
+  if (!assets || !assets.has(`${url}.sha256`)) return []
+  return [[label,file],[`${label.split(' ')[0]} SHA256`,`${file}.sha256`]]
+})
 const groups = [
   {name:`${server} ${hub}`,tag:hub,files:['amd64','arm64'].flatMap(arch=>[[`Linux ${arch}`,`minghub-linux-${arch}.tar.gz`],[`Docker ${arch}`,`minghub-image-${arch}.tar.gz`]])},
-  {name:`${text('鸣台 Ming','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],['macOS Apple Silicon','ming-macos-arm64.zip'],['Linux x64','ming-linux-x86_64.tar.gz'],['Android ARM64 · Debug','ming-android-arm64-debug.apk'],[text('iOS · 未签名','iOS · Unsigned'),'ming-ios-unsigned.zip']]},
+  {name:`${text('鸣台 Ming','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],['macOS Apple Silicon','ming-macos-arm64.zip'],['Linux x64','ming-linux-x86_64.tar.gz'],...mobile]},
   {name:'ming-cli',tag:ming,files:['x86_64','aarch64'].flatMap(arch=>['unknown-linux-gnu','unknown-linux-musl','apple-darwin','pc-windows-msvc'].map((target,index)=>[`${['Linux GNU','Linux musl','macOS','Windows'][index]} ${arch}`,`ming-cli-${arch}-${target}.${index===3?'zip':'tar.gz'}`]))},
 ]
-const assets = process.env.RELEASE_URLS && new Set<string>(JSON.parse(process.env.RELEASE_URLS))
 function download(tag:string, file:string) {
   const url = `${repo}/releases/download/${tag}/${file}`
   if (assets && !assets.has(url)) throw new Error(`Missing public release asset: ${url}`)
@@ -108,7 +118,7 @@ openssl rand -hex 24`
       <small>{text('人民币计价，实际金额以结算页为准。在鸣枢「关于 → 升级授权」购买或导入 .vk 文件。在线授权绑定一台实例。','Prices are in CNY. Confirm the amount at checkout. Open About → Upgrade license to buy or import a .vk file. Each online license covers one instance.')}</small>
     </section>
     <section id="download"><h2>{text('下载服务端和客户端','Download the server and clients')}</h2>
-      <p>{text('在一台 Linux 主机安装鸣枢，其他设备安装鸣台或命令行客户端。Docker 离线部署需要同架构的 Linux 包和镜像。移动版供测试，iOS 需要自行签名。','Install MingHub on one Linux host and Ming or ming-cli on the devices. For offline Docker, get both Linux and Docker packages for your architecture. Mobile builds are for testing. Sign the iOS build before installing.')}</p>
+      <p>{text('在一台 Linux 主机安装鸣枢，其他设备安装鸣台或命令行客户端。Docker 离线部署需要同架构的 Linux 包和镜像。移动测试包单独发布，有可用版本时才显示。iOS 需要自行签名。','Install MingHub on one Linux host and Ming or ming-cli on the devices. For offline Docker, get both Linux and Docker packages for your architecture. Mobile test builds appear separately when available. Sign the iOS build before installing.')}</p>
       {groups.map(({name,tag,files},index)=><details open={index===0}><summary>{name}</summary><div class="links flex flex-wrap">{[...files,['SHA256SUMS','SHA256SUMS']].map(([label,file])=><a href={download(tag,file)}>{label} ↓</a>)}</div></details>)}
       <details id="aur">
         <summary>{text('Arch Linux · 通过 AUR 安装鸣台','Arch Linux · Install Ming from the AUR')}</summary>

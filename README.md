@@ -18,9 +18,9 @@
 | 用 Docker 离线部署 | 同一版本、同一架构的 Linux 包和 `minghub-image-*.tar.gz`，前者包含 Compose 配置 |
 | 在电脑上加入网络 | [鸣台 Ming](https://ca-x.github.io/minghub-web/#download)，支持 Windows x64、macOS Apple Silicon 和 Linux x64 |
 | 在无桌面的服务器上加入网络 | [ming-cli](https://ca-x.github.io/minghub-web/#download)，支持 Linux、Windows 和 macOS。普通 Arch Linux 选 Linux GNU |
-| 测试移动端 | Android ARM64 调试包或 iOS 未签名包。iOS 需要自行签名 |
+| 测试移动端 | Android ARM64 调试包和 iOS 未签名包按平台单独发布，可能晚于桌面版或缺席。iOS 需要自行签名 |
 
-GitHub 的 **Latest** 指向鸣枢服务端。鸣台和 ming-cli 使用独立的 [ming-v 系列发行版](https://github.com/ca-x/minghub-web/releases?q=ming-v)。下载后可用对应版本的 `SHA256SUMS` 校验文件。
+GitHub 的 **Latest** 指向鸣枢服务端。鸣台和 ming-cli 使用独立的 [ming-v 系列发行版](https://github.com/ca-x/minghub-web/releases?q=ming-v)。下载后可用对应版本的 `SHA256SUMS` 校验文件。单独发布的移动包使用同名 `.sha256` 文件。
 
 本仓库托管官网和公开发行包。请在 **Assets** 中选择安装包。GitHub 自动生成的 **Source code** 压缩包是官网仓库快照，不含鸣枢或鸣台的程序源码。
 
