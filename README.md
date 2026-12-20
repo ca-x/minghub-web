@@ -49,6 +49,8 @@ docker pull ghcr.io/ca-x/minghub:latest
 
 ## 授权与反馈
 
+鸣枢、鸣台和 ming-cli 的软件代码适用 [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0.html)。付费实例授权与支持服务不限制许可证赋予的复制、修改和再分发权。EasyTier 内核适用 [GNU LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html)。[查看许可说明及对应源码询问方式](https://ca-x.github.io/minghub-web/#license)。
+
 免费版支持 50 台已批准设备，专业版支持 200 台，旗舰版不限设备数。同一实例内，一台机器加入多个网络只计一次。[查看当前售价与续费价格](https://ca-x.github.io/minghub-web/#plans)。
 
 [提交问题](https://github.com/ca-x/minghub-web/issues/new)时请附上两端版本、操作系统、部署方式和复现步骤。公开截图和日志前，请遮盖接入链接、二维码、密钥、密码和授权文件内容。

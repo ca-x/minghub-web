@@ -8,6 +8,8 @@ const en = Astro.params.lang === 'en'
 const text = (zh:string, english:string) => en ? english : zh
 const base = import.meta.env.BASE_URL
 const repo = 'https://github.com/ca-x/minghub-web'
+const licenseTitle = text('代码与开源许可','Code and open source licenses')
+const sourceRequest = `${repo}/issues/new?title=${encodeURIComponent(text('获取对应源码：软件名称及版本号','Corresponding source: product and version'))}`
 const hub = process.env.HUB_TAG || 'v0.3.43'
 const ming = process.env.MING_TAG || 'ming-v0.1.17'
 const image = `ghcr.io/ca-x/minghub:${hub.slice(1)}`
@@ -120,6 +122,7 @@ openssl rand -hex 24`
     <section id="download"><h2>{text('下载服务端和客户端','Download the server and clients')}</h2>
       <p>{text('在一台 Linux 主机安装鸣枢，其他设备安装鸣台或命令行客户端。Docker 离线部署需要同架构的 Linux 包和镜像。移动测试包单独发布，有可用版本时才显示。iOS 需要自行签名。','Install MingHub on one Linux host and Ming or ming-cli on the devices. For offline Docker, get both Linux and Docker packages for your architecture. Mobile test builds appear separately when available. Sign the iOS build before installing.')}</p>
       {groups.map(({name,tag,files},index)=><details open={index===0}><summary>{name}</summary><div class="links flex flex-wrap">{[...files,['SHA256SUMS','SHA256SUMS']].map(([label,file])=><a href={download(tag,file)}>{label} ↓</a>)}</div></details>)}
+      <div class="links"><a href="#license">{licenseTitle} ↓</a></div>
       <details id="aur">
         <summary>{text('Arch Linux · 通过 AUR 安装鸣台','Arch Linux · Install Ming from the AUR')}</summary>
         <p>{text('目前 AUR 的 0.1.16-1 仍从旧仓库下载，安装时可能返回 404。请先从上方下载 Linux 桌面包或对应架构的 GNU 命令行包。待 PKGBUILD 改用公开下载地址后，再使用以下命令。','The 0.1.16-1 AUR recipes still download from the private repository and may return 404. For now, use the Linux desktop archive or the GNU CLI archive for your architecture above. Use these commands once the PKGBUILDs point to the public releases.')}</p>
@@ -151,7 +154,24 @@ openssl rand -hex 24`}</code></pre>
         <li>{text('新建网络，在「接入设备」生成链接。用鸣台打开链接，在控制台核对机器 ID 后批准。第二台设备加入后，通过虚拟 IP 访问第一台。','Create a network and generate an enrollment link. Open it in Ming, verify the machine ID and approve it in the console. Join a second device to reach the first by virtual IP.')}</li>
       </ol>
     </section>
+    <section id="license"><h2>{licenseTitle}</h2>
+      <div class="line">
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPLv3 ↗</a>
+        <strong>{text('鸣枢、鸣台与命令行客户端','MingHub, Ming and ming-cli')}</strong>
+        <p>{text('你可以按 GPLv3 的条款使用、复制、修改和再分发软件代码。付费套餐提供实例授权与支持服务，不限制这些权利。','You may use, copy, modify and redistribute the software under GPLv3. Paid plans provide instance licensing and support without limiting these rights.')}</p>
+      </div>
+      <div class="line">
+        <a href="https://www.gnu.org/licenses/lgpl-3.0.html">GNU LGPLv3 ↗</a>
+        <strong>EasyTier</strong>
+        <p>{text('组网内核使用 EasyTier。其他第三方组件、字体和图标各自遵循原许可证。','EasyTier powers the networking layer. Other third-party components, fonts and icons retain their respective licenses.')}</p>
+      </div>
+      <div class="line">
+        <a href={sourceRequest}>{text('询问对应源码','Request source')} ↗</a>
+        <strong>{text('请注明软件名称与版本号','Include the product and version')}</strong>
+        <p>{text('GitHub 发行页的 Source code 压缩包仅包含官网代码，不包含鸣枢或鸣台的程序源码。请勿在公开问题中附上密钥或接入链接。','The Source code archives on GitHub Releases contain the website only, not the MingHub or Ming application source. Do not post secrets or enrollment links in public issues.')}</p>
+      </div>
+    </section>
   </main>
-  <footer class="flex justify-between"><a href="#">{brand} ↑</a><a href={`${repo}/issues`}>{text('反馈问题','Report an issue')} ↗</a></footer>
+  <footer class="flex flex-wrap justify-between"><a href="#">{brand} ↑</a><a href="#license">{licenseTitle}</a><a href={`${repo}/issues`}>{text('反馈问题','Report an issue')} ↗</a></footer>
   <script src="../site.ts"></script>
 </body></html>

@@ -49,6 +49,8 @@ Switch to the board in Networks and devices. Filter by network, OS or status and
 
 ## Licensing and feedback
 
+MingHub, Ming and ming-cli software code is licensed under [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0.html). Paid instance licensing and support do not limit your rights to copy, modify and redistribute the software. The EasyTier networking layer uses [GNU LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html). [License details and corresponding source requests](https://ca-x.github.io/minghub-web/en/#license).
+
 Free supports 50 approved devices, Professional supports 200 and Ultimate has no device limit. Each machine counts once per instance, even across multiple networks. [Check purchase and renewal prices](https://ca-x.github.io/minghub-web/en/#plans).
 
 When [reporting an issue](https://github.com/ca-x/minghub-web/issues/new), include both versions, your operating system, the deployment method and steps to reproduce. Remove enrollment links, QR codes, keys, passwords and license contents before posting screenshots or logs.
