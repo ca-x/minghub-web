@@ -20,7 +20,7 @@ const intro = text('在自己的服务器上运行鸣枢，批准设备接入，
 const sections = {product:text('功能','Product'),compare:text('对比','Compare'),plans:text('套餐','Plans'),deploy:text('部署','Setup'),download:text('下载','Downloads')}
 const views = [
   [text('终端看板','Device board'),text('board','board-en'),text('按 CPU 占用排序，找出负载最高的主机。最近一小时的曲线保存在内存中。桌面版鸣台 0.1.19 起可分别开启设备信息和实时负载上报，默认关闭。','Sort by CPU use and inspect the last hour of samples held in memory. Starting with Ming desktop 0.1.19, device details and live metrics are separate options. Both are off by default.')],
-  [text('网络与设备','Networks'),text('overview','english'),text('给办公电脑分配固定 IP。临时协作时，分别设置加入截止时间和设备失效时间。每台新设备都要经过审批。','Assign a fixed IP to your workstation. For a contractor, set a deadline to join and a separate time for access to expire. Approve each new device.')],
+  [text('网络与设备','Networks'),text('overview','english'),text('给办公电脑分配固定 IP。临时协作时，分别设置加入截止时间和设备失效时间。新设备默认需审批。','Assign a fixed IP to your workstation. For a contractor, set a deadline to join and a separate time for access to expire. New devices require approval by default.')],
   [text('鸣台客户端','Ming client'),text('client','desktop'),text('在外用笔记本访问家里的 NAS。鸣台显示虚拟 IP、延迟和中继状态。没有桌面的服务器可以运行 ming-cli。','Reach your home NAS from a laptop. Ming shows the virtual IP, latency and relay status. Use ming-cli on a server without a desktop.')],
 ]
 const alternatives = [
@@ -30,9 +30,9 @@ const alternatives = [
   ['ZeroTier','https://docs.zerotier.com/controller/',text('ZeroTier Central 或自建控制器','ZeroTier Central or your own controller'),text('需要虚拟二层以太网，按网络 ID 加入并授权。','Join a virtual Ethernet network by ID and authorize its members.')],
 ]
 const plans = [
-  [text('免费版','Free'),'50',text('用虚拟 IP 访问设备，不含 Magic DNS。','Connect by virtual IP. Magic DNS is not included.')],
-  [text('专业版','Professional'),'200',text('开启 Magic DNS，用 nas.et.net 这样的名称访问设备。','Enable Magic DNS for names such as nas.et.net.')],
-  [text('旗舰版','Ultimate'),text('不限','Unlimited'),text('自定义 Magic DNS 后缀，例如 nas.home.arpa。','Choose a Magic DNS suffix, for example nas.home.arpa.')],
+  [text('免费版','Free'),'50',text('用虚拟 IP 访问设备。不含 Magic DNS、API Key 管理和 SDK 接入。','Connect by virtual IP. No Magic DNS, API key management or SDK access.')],
+  [text('专业版','Professional'),'200',text('支持 Magic DNS（nas.et.net）、API Key 管理和 SDK 接入。','Includes Magic DNS (nas.et.net), API key management and SDK access.')],
+  [text('旗舰版','Ultimate'),text('不限','Unlimited'),text('包含专业版全部功能，可自定义 Magic DNS 后缀，例如 nas.home.arpa。','All Professional features, including SDK access, plus custom Magic DNS suffixes such as nas.home.arpa.')],
 ]
 const assets = process.env.RELEASE_URLS && new Set<string>(JSON.parse(process.env.RELEASE_URLS))
 const mobile = [
@@ -110,7 +110,7 @@ openssl rand -hex 24`
       <p>{text('鸣枢运行在你自己的 Linux 服务器上，设备可以使用鸣台或兼容的 EasyTier 官方客户端。点击产品名查看各自的部署方式。','MingHub runs on your Linux server. Connect using Ming or a compatible EasyTier client. Select a product to read its documentation.')}</p>
       {alternatives.map(([name,url,control,usage])=><div class="line"><a href={url}>{name} ↗</a><strong>{control}</strong><p>{usage}</p></div>)}
     </section>
-    <section id="plans"><h2>{text('按设备数量选择套餐','Choose by device count')}</h2>
+    <section id="plans"><h2>{text('选择适合的套餐','Choose a plan')}</h2>
       <p>{text('所有工作区共用额度。同一台机器加入多个网络只计一次。待审批和已撤销的设备不占额度。','Workspaces share one quota. Each machine counts once across networks. Pending and revoked devices do not count.')}</p>
       <div class="plans grid md:grid-cols-3 gap-8">
         {plans.map(([name,limit,dns],index)=><article><h3>{name}</h3><strong>{limit} {text('台设备','devices')}</strong><p>{dns}</p>
@@ -119,13 +119,19 @@ openssl rand -hex 24`
       </div>
       <small>{text('人民币计价，实际金额以结算页为准。在鸣枢「关于 → 升级授权」购买或导入 .vk 文件。在线授权绑定一台实例。','Prices are in CNY. Confirm the amount at checkout. Open About → Upgrade license to buy or import a .vk file. Each online license covers one instance.')}</small>
     </section>
+    <section id="sdk">
+      <h2>{text('用 Rust SDK 接入鸣枢','Integrate with the Rust SDK')}</h2>
+      <p><strong>{text('SDK 接入仅限专业版和旗舰版。','SDK access requires Professional or Ultimate.')}</strong> {text('SDK 可公开下载。管理员在目标网络的 API Keys 页面创建密钥，选择手动审批或自动批准。应用可注册设备、连接和断开隧道，并读取虚拟 IP。','The SDK is publicly available. An administrator creates a network-scoped API key and chooses manual or automatic approval. Applications can register devices, connect or disconnect tunnels and read virtual IP addresses.')}</p>
+      <p>{text('使用 SDK 0.2.0、鸣枢 0.3.50 和 ming-cli 0.1.24 或更新版本，可设置 Magic DNS 主机名、切换解析模式并查询隧道内设备。授权到期或降为免费版后，SDK 设备将暂停接入。','With SDK 0.2.0, MingHub 0.3.50 and ming-cli 0.1.24 or later, set a Magic DNS hostname, change DNS mode and resolve tunnel peers. SDK device access is suspended if the license expires or the instance returns to Free.')}</p>
+      <div class="links flex flex-wrap"><a href="https://github.com/lib-x/minghub-sdk">{text('开发文档与示例','Documentation and examples')} ↗</a><a href="https://crates.io/crates/minghub-sdk">crates.io ↗</a></div>
+    </section>
     <section id="download"><h2>{text('下载服务端和客户端','Download the server and clients')}</h2>
       <p>{text('在一台 Linux 主机安装鸣枢，其他设备安装鸣台或命令行客户端。Docker 离线部署需要同架构的 Linux 包和镜像。移动测试包单独发布，有可用版本时才显示。iOS 需要自行签名。','Install MingHub on one Linux host and Ming or ming-cli on the devices. For offline Docker, get both Linux and Docker packages for your architecture. Mobile test builds appear separately when available. Sign the iOS build before installing.')}</p>
       {groups.map(({name,tag,files},index)=><details open={index===0}><summary>{name}</summary><div class="links flex flex-wrap">{[...files,['SHA256SUMS','SHA256SUMS']].map(([label,file])=><a href={download(tag,file)}>{label} ↓</a>)}</div></details>)}
       <div class="links"><a href="#license">{licenseTitle} ↓</a></div>
       <details id="aur">
         <summary>{text('Arch Linux · 通过 AUR 安装鸣台','Arch Linux · Install Ming from the AUR')}</summary>
-        <p>{text('目前 AUR 的 0.1.16-1 仍从旧仓库下载，安装时可能返回 404。请先从上方下载 Linux 桌面包或对应架构的 GNU 命令行包。待 PKGBUILD 改用公开下载地址后，再使用以下命令。','The 0.1.16-1 AUR recipes still download from the private repository and may return 404. For now, use the Linux desktop archive or the GNU CLI archive for your architecture above. Use these commands once the PKGBUILDs point to the public releases.')}</p>
+        <p>{text('桌面版支持 x86_64，命令行版支持 x86_64 和 aarch64。两个包均从鸣枢公开发布页下载。','The desktop package supports x86_64. The CLI supports x86_64 and aarch64. Both use the public MingHub releases.')}</p>
         <p><a href="https://aur.archlinux.org/packages/ming-bin">ming-bin ↗</a> · {text('鸣台桌面版，仅支持 x86_64。','Ming desktop for x86_64 only.')}</p>
         <pre><code>yay -S ming-bin</code></pre>
         <p><a href="https://aur.archlinux.org/packages/ming-cli-bin">ming-cli-bin ↗</a> · {text('命令行客户端和后台服务，支持 x86_64、aarch64。','CLI and daemon for x86_64 and aarch64.')}</p>
