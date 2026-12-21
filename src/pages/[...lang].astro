@@ -121,7 +121,8 @@ openssl rand -hex 24`
     </section>
     <section id="sdk">
       <h2>{text('用 Rust SDK 接入鸣枢','Integrate with the Rust SDK')}</h2>
-      <p><strong>{text('SDK 接入仅限专业版和旗舰版。','SDK access requires Professional or Ultimate.')}</strong> {text('SDK 可公开下载。管理员在目标网络的 API Keys 页面创建密钥，选择手动审批或自动批准。应用可注册设备、连接和断开隧道，并读取虚拟 IP。','The SDK is publicly available. An administrator creates a network-scoped API key and chooses manual or automatic approval. Applications can register devices, connect or disconnect tunnels and read virtual IP addresses.')}</p>
+      <p><strong>{text('SDK 接入仅限专业版和旗舰版。','SDK access requires Professional or Ultimate.')}</strong> {text('管理员在侧栏 API Keys 中选择一个或多个网络，并设置手动审批或自动批准。应用可查询获准网络、注册设备、连接和断开隧道，并读取虚拟 IP。','Administrators select networks and approval mode under API Keys. Applications can list authorized networks, register devices, connect or disconnect tunnels and read virtual IP addresses.')}</p>
+      <p>{text('多网络密钥需要鸣枢 0.3.51 和 SDK 0.2.1 或更新版本。从 0.3.50 升级后需重新创建密钥，已注册设备无需重新加入。','Multi-network keys require MingHub 0.3.51 and SDK 0.2.1 or later. Recreate keys after upgrading from 0.3.50. Enrolled devices do not need to rejoin.')}</p>
       <p>{text('使用 SDK 0.2.0、鸣枢 0.3.50 和 ming-cli 0.1.24 或更新版本，可设置 Magic DNS 主机名、切换解析模式并查询隧道内设备。授权到期或降为免费版后，SDK 设备将暂停接入。','With SDK 0.2.0, MingHub 0.3.50 and ming-cli 0.1.24 or later, set a Magic DNS hostname, change DNS mode and resolve tunnel peers. SDK device access is suspended if the license expires or the instance returns to Free.')}</p>
       <div class="links flex flex-wrap"><a href="https://github.com/lib-x/minghub-sdk">{text('开发文档与示例','Documentation and examples')} ↗</a><a href="https://crates.io/crates/minghub-sdk">crates.io ↗</a></div>
     </section>
