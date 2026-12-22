@@ -5,10 +5,10 @@
       "id": "tailscale",
       "name": "Tailscale",
       "target": "both",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "summary": {
-        "zh": "独立连接 Tailnet，查看设备、探测链路并接入指定的 TCP 服务。无需另装 Tailscale。",
-        "en": "Join a tailnet, inspect peers and reach an explicitly shared TCP service. No system client required."
+        "zh": "独立连接 Tailnet，识别 MagicDNS 名称、探测链路并接入指定的 TCP 服务。",
+        "en": "Join a tailnet, recognize MagicDNS names, probe peers and access a shared TCP service."
       },
       "settings": {
         "control": "udpPort",
@@ -56,6 +56,30 @@
       "execution": "ming-agent",
       "capabilities": [
         "wol.broadcast"
+      ]
+    },
+    {
+      "id": "rayfish",
+      "name": "Rayfish",
+      "target": "both",
+      "version": "0.1.0",
+      "summary": {
+        "zh": "通过本机代理或 TCP 转发访问 .ray 设备，不修改系统 DNS。仅限 Linux x64 / arm64 普通用户。",
+        "en": "Reach .ray devices via local proxies or TCP forwards without changing system DNS. Linux x64 / arm64, non-root only."
+      },
+      "settings": {
+        "control": "page",
+        "schema": 1
+      },
+      "runtime": "rutis",
+      "management": [
+        "server",
+        "local"
+      ],
+      "execution": "host",
+      "capabilities": [
+        "rayfish.rootless",
+        "tcp.forward"
       ]
     }
   ]

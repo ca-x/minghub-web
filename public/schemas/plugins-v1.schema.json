@@ -22,16 +22,22 @@
         "runtime": {"const": "rutis"},
         "management": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["server", "local", "managed"]}},
         "execution": {"enum": ["host", "ming-agent"]},
-        "capabilities": {"type": "array", "uniqueItems": true, "items": {"enum": ["tailnet.node", "tcp.forward", "wol.broadcast"]}},
+        "capabilities": {"type": "array", "uniqueItems": true, "items": {"enum": ["tailnet.node", "tcp.forward", "wol.broadcast", "rayfish.rootless"]}},
         "settings": {"type": "object", "oneOf": [
+          {"const": {"control":"page","schema":1}},
           {"const": {"control":"udpPort","default":41641,"clientDefault":0,"min":1024,"max":65535,"apply":"reconnect"}},
           {"const": {"control":"udpPort","sender":"ming","default":9,"choices":[9,7],"apply":"nextSend"}}
         ]}
       },
       "allOf": [
-        {"if": {"properties": {"execution": {"const": "ming-agent"}}}, "then": {"properties": {
-          "target": {"const":"server"}, "management":{"const":["server"]}, "capabilities":{"const":["wol.broadcast"]}, "settings":{"required":["sender"]}
-        }}, "else": {"properties": {"settings":{"required":["clientDefault"]}, "capabilities":{"not":{"contains":{"const":"wol.broadcast"}}}}}}
+        {"if": {"properties": {"id": {"const": "rayfish"}}}, "then": {"properties": {
+          "target": {"const":"both"}, "management":{"const":["server","local"]}, "execution":{"const":"host"},
+          "capabilities":{"const":["rayfish.rootless","tcp.forward"]}, "settings":{"const":{"control":"page","schema":1}}
+        }}, "else": {
+          "if": {"properties": {"execution": {"const": "ming-agent"}}}, "then": {"properties": {
+            "target": {"const":"server"}, "management":{"const":["server"]}, "capabilities":{"const":["wol.broadcast"]}, "settings":{"required":["sender"]}
+          }}, "else": {"properties": {"settings":{"required":["clientDefault"]}, "capabilities":{"items":{"enum":["tailnet.node","tcp.forward"]}}}}
+        }}
       ]
     }
   }

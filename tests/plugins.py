@@ -27,3 +27,14 @@ check('options', dict(options, port=41641, agent='', assigned={'1'*64: 'Desktop'
 downloads = dict(schema=1, revision=options['revision'], proxy='socks5h://localhost:1080')
 check('downloads', downloads, dict(downloads, proxy='http://user@proxy:80'), dict(downloads, proxy='socks5://proxy:65536'))
 check('downloads', dict(downloads, proxy=''))
+
+ray = plugins['rayfish']
+assert ray['settings'] == {'control': 'page', 'schema': 1}
+check('plugins', feed, *(dict(feed, plugins=[dict(ray, **patch)]) for patch in [
+    dict(management=['server', 'local', 'managed']), dict(execution='ming-agent'),
+    dict(settings=plugins['tailscale']['settings']), dict(id='other')]))
+proxy = dict(http=None, forwards=['18080=box.lab.ray:80'])
+local = dict(options, port=1080, agent='', proxy=proxy)
+check('options', local, dict(options, proxy=proxy), dict(local, port=0),
+      dict(local, assigned={'1'*64: 'Desktop'}), dict(local, proxy=dict(proxy, code='secret')),
+      dict(local, proxy=dict(proxy, forwards=['18080=example.org:80'])))
