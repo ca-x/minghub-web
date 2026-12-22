@@ -117,6 +117,7 @@ openssl rand -hex 24`
           <output data-tier={index+1}>{index===0?'¥0':text('请在控制台查看价格','Check price in the console')}</output>
         </article>)}
       </div>
+      <p>{text('社区插件不限套餐。Wake-on-LAN 和 Tailscale 等官方插件需要有效的专业版或旗舰版。','Community plugins are available on every plan. Official plugins such as Wake-on-LAN and Tailscale require an active Professional or Ultimate plan.')}</p>
       <small>{text('人民币计价，实际金额以结算页为准。在鸣枢「关于 → 升级授权」购买或导入 .vk 文件。在线授权绑定一台实例。','Prices are in CNY. Confirm the amount at checkout. Open About → Upgrade license to buy or import a .vk file. Each online license covers one instance.')}</small>
     </section>
     <section id="sdk">
@@ -153,6 +154,12 @@ openssl rand -hex 24`}</code></pre>
         <pre><code>{docker}</code></pre>
         <p>{text(`ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。在线设置 MINGHUB_IMAGE=${image}，离线设置 MINGHUB_IMAGE=minghub:local。`,`For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password. Set MINGHUB_IMAGE=${image} online or MINGHUB_IMAGE=minghub:local offline.`)}</p>
         <pre><code>docker compose -f compose.yaml -f compose.relay.yaml up -d</code></pre>
+      </details>
+      <details id="plugins">
+        <summary>{text('如何启用服务端插件？','How do I enable server plugins?')}</summary>
+        <p>{text('懒猫 0.3.56 起，设置向导里的「插件管理账号」留空即可。用鸣枢系统管理员登录，打开「插件管理 → 插件市场」。','On LazyCat 0.3.56 or later, leave the plugin administrator blank in setup. Sign in as the MingHub system administrator and open Plugin management → Plugin market.')}</p>
+        <p>{text('Linux 和 Docker 默认关闭。鸣枢 0.3.56 起，可设置','Linux and Docker installations default to off. On MingHub 0.3.56 or later, set')} <code>MINGHUB_PLUGIN_OWNER=@admin</code> {text('并重启进程或重建容器。','and restart the process or recreate the container.')}</p>
+        <a href={`${repo}/blob/main/PLUGINS.md`}>{text('查看插件安装、配置和备份说明','Installation, settings and backups (Chinese)')} ↗</a>
       </details>
       <ol class="list-decimal pl-6">
         <li>{text('允许设备访问 TCP 22020 和首个内置中继的 TCP、UDP 11010。不要将管理端口 8080 直接暴露到公网。','Allow clients to reach TCP 22020 and the first relay on TCP and UDP 11010. Keep port 8080 off the public internet.')}</li>
