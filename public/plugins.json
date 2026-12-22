@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "id": "tailscale",
+      "name": "Tailscale",
+      "target": "both",
+      "version": "0.2.1",
+      "summary": {
+        "zh": "独立连接 Tailnet，查看设备、探测链路并接入指定的 TCP 服务。无需另装 Tailscale。",
+        "en": "Join a tailnet, inspect peers and reach an explicitly shared TCP service. No system client required."
+      },
+      "settings": {
+        "control": "udpPort",
+        "default": 41641,
+        "clientDefault": 0,
+        "min": 1024,
+        "max": 65535,
+        "apply": "reconnect"
+      },
+      "runtime": "rutis",
+      "management": [
+        "server",
+        "local",
+        "managed"
+      ],
+      "execution": "host",
+      "capabilities": [
+        "tailnet.node",
+        "tcp.forward"
+      ]
+    },
+    {
+      "id": "wol",
+      "name": "Wake-on-LAN",
+      "target": "server",
+      "version": "0.1.0",
+      "summary": {
+        "zh": "在鸣枢选择一台在线鸣台，由它向所在局域网发送唤醒包。",
+        "en": "Choose an online Ming device to send a magic packet on its local network."
+      },
+      "settings": {
+        "control": "udpPort",
+        "sender": "ming",
+        "default": 9,
+        "choices": [
+          9,
+          7
+        ],
+        "apply": "nextSend"
+      },
+      "runtime": "rutis",
+      "management": [
+        "server"
+      ],
+      "execution": "ming-agent",
+      "capabilities": [
+        "wol.broadcast"
+      ]
+    }
+  ]
+}

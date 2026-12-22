@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MingHub community launcher v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "type", "title", "url", "target"],
+  "properties": {
+    "schema": {"const": 1},
+    "type": {"const": "launcher"},
+    "title": {"type": "string", "maxLength": 60, "pattern": "^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]).*\\S"},
+    "target": {"enum": ["server", "client", "both"]},
+    "url": {"type": "string", "maxLength": 500, "pattern": "^https://(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}/[^\\s\\\\]*$"}
+  }
+}

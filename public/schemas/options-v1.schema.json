@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MingHub per-instance options snapshot v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "revision", "enabled", "port", "agent", "assigned"],
+  "properties": {
+    "schema": {"const":1},
+    "revision": {"type":"string", "format":"uuid"},
+    "enabled": {"type":"boolean"},
+    "port": {"type":"integer", "minimum":0, "maximum":65535},
+    "agent": {"type":"string", "pattern":"^([a-f0-9]{64})?$"},
+    "assigned": {"type":"object", "maxProperties":128,"propertyNames":{"pattern":"^[a-f0-9]{64}$"},"additionalProperties":{"type":"string","minLength":1,"maxLength":256}}
+  },
+  "oneOf": [
+    {"properties":{"port":{"enum":[7,9]},"assigned":{"maxProperties":0}}},
+    {"properties":{"port":{"anyOf":[{"const":0},{"minimum":1024}]},"agent":{"const":""}}}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "type": "launcher",
+  "title": "Network guide",
+  "target": "both",
+  "url": "https://example.org/guide/"
+}

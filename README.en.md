@@ -2,7 +2,7 @@
 
 # MingHub
 
-[简体中文](README.md) · [Website](https://ca-x.github.io/minghub-web/en/) · [Downloads](https://ca-x.github.io/minghub-web/en/#download) · [Setup](https://ca-x.github.io/minghub-web/en/#deploy) · [Plans and pricing](https://ca-x.github.io/minghub-web/en/#plans)
+[简体中文](README.md) · [Website](https://ca-x.github.io/minghub-web/en/) · [Downloads](https://ca-x.github.io/minghub-web/en/#download) · [Setup](https://ca-x.github.io/minghub-web/en/#deploy) · [Plans and pricing](https://ca-x.github.io/minghub-web/en/#plans) · [Plugin specification and community listing](PLUGINS.md)
 
 MingHub is a self-hosted EasyTier console. Run it on a Linux server to approve devices, assign fixed IP addresses and inspect connection paths. The built-in relay can carry traffic when devices cannot connect directly.
 

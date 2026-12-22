@@ -2,7 +2,7 @@
 
 # 鸣枢 MingHub
 
-[English](README.en.md) · [官网](https://ca-x.github.io/minghub-web/) · [下载](https://ca-x.github.io/minghub-web/#download) · [部署指南](https://ca-x.github.io/minghub-web/#deploy) · [套餐与价格](https://ca-x.github.io/minghub-web/#plans)
+[English](README.en.md) · [官网](https://ca-x.github.io/minghub-web/) · [下载](https://ca-x.github.io/minghub-web/#download) · [部署指南](https://ca-x.github.io/minghub-web/#deploy) · [套餐与价格](https://ca-x.github.io/minghub-web/#plans) · [插件规范与社区接入](PLUGINS.md)
 
 鸣枢是自建的 EasyTier 组网控制台。把它装在一台 Linux 服务器上，就能在网页里批准设备接入、分配固定 IP、查看连接路径。设备无法直连时，可以使用内置中继。
 
