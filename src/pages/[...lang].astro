@@ -45,9 +45,12 @@ const mobile = [
   if (!assets || !assets.has(`${url}.sha256`)) return []
   return [[label,file],[`${label.split(' ')[0]} SHA256`,`${file}.sha256`]]
 })
+const macDesktop = !assets || assets.has(`${repo}/releases/download/${ming}/ming-macos-arm64.zip`)
+  ? [['macOS Apple Silicon','ming-macos-arm64.zip']]
+  : []
 const groups = [
   {name:`${server} ${hub}`,tag:hub,files:['amd64','arm64'].flatMap(arch=>[[`Linux ${arch}`,`minghub-linux-${arch}.tar.gz`],[`Docker ${arch}`,`minghub-image-${arch}.tar.gz`]])},
-  {name:`${text('鸣台 Ming','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],['macOS Apple Silicon','ming-macos-arm64.zip'],['Linux x64','ming-linux-x86_64.tar.gz'],...mobile]},
+  {name:`${text('鸣台 Ming','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],...macDesktop,['Linux x64','ming-linux-x86_64.tar.gz'],...mobile]},
   {name:'ming-cli',tag:ming,files:['x86_64','aarch64'].flatMap(arch=>['unknown-linux-gnu','unknown-linux-musl','apple-darwin','pc-windows-msvc'].map((target,index)=>[`${['Linux GNU','Linux musl','macOS','Windows'][index]} ${arch}`,`ming-cli-${arch}-${target}.${index===3?'zip':'tar.gz'}`]))},
 ]
 function download(tag:string, file:string) {
