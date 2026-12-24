@@ -1,0 +1,331 @@
+name: Build release packages
+run-name: ${{ github.event.action }} · ${{ github.event.client_payload.tag }}
+on:
+  repository_dispatch:
+    types: [ming-release, ming-check]
+concurrency: release-${{ github.event.client_payload.tag }}
+permissions:
+  contents: read
+env:
+  RELEASE_TAG: ${{ github.event.client_payload.tag }}
+  SOURCE_SHA: ${{ github.event.client_payload.sha }}
+  MING_UPDATE_PUBLIC_KEY: ${{ vars.MING_UPDATE_PUBLIC_KEY }}
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 3
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  NSH_VERSION: v0.10.1
+  NSH_LINUX_SHA256: 2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate release inputs
+        env:
+          DISPATCH_TYPE: ${{ github.event.action }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $RELEASE_TAG =~ ^(ming-)?v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
+          if [[ $RELEASE_TAG == ming-* ]]; then test -n "$MING_UPDATE_PUBLIC_KEY"; fi
+          if [[ $DISPATCH_TYPE == ming-check ]]; then exit 0; fi
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists'; exit 1
+          fi
+  check:
+    needs: plan
+    if: github.event.action == 'ming-check'
+    environment: ming-source
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - &source
+        uses: actions/checkout@v6
+        with:
+          repository: ca-x/minghub
+          ref: refs/tags/${{ github.event.client_payload.tag }}
+          ssh-key: ${{ secrets.SRC_DEPLOY_KEY }}
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: ${{ github.job == 'build' && '0' || '1' }}
+      - &verify
+        name: Verify tag commit
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Check GHCR upload permission without publishing an image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -u "$GITHUB_ACTOR:$GH_TOKEN" 'https://ghcr.io/token?service=ghcr.io&scope=repository:ca-x/minghub:pull,push' | jq -er .token)
+          echo "::add-mask::$token"
+          url=$(curl -fsS -X POST -H "Authorization: Bearer $token" -o /dev/null -w '%header{location}' https://ghcr.io/v2/ca-x/minghub/blobs/uploads/)
+          if [[ $url == https://ghcr.io/v2/ca-x/minghub/blobs/uploads/* ]]; then
+            curl -sS -X DELETE -H "Authorization: Bearer $token" "$url" -o /dev/null
+          fi
+  build:
+    environment: ming-source
+    needs: plan
+    if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'v')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - *source
+      - *verify
+      - uses: ./.github/actions/hub-build
+        with:
+          arch: ${{ matrix.arch }}
+  client:
+    environment: ming-source
+    needs: plan
+    if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'ming-')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux, runner: ubuntu-24.04 }
+          - { target: windows, runner: windows-2025 }
+          - { target: macos, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - *source
+      - *verify
+      - uses: ./.github/actions/ming-client
+        with:
+          target: ${{ matrix.target }}
+  pro-client:
+    environment: ming-source
+    if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *source
+      - *verify
+      - uses: ./.github/actions/hub-pro-test
+  cli:
+    environment: ming-source
+    needs: plan
+    if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'ming-')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm }
+          - { target: x86_64-unknown-linux-musl, runner: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm }
+          - { target: x86_64-pc-windows-msvc, runner: windows-2025 }
+          - { target: aarch64-pc-windows-msvc, runner: windows-11-arm }
+          - { target: x86_64-apple-darwin, runner: macos-15-intel }
+          - { target: aarch64-apple-darwin, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - *source
+      - *verify
+      - uses: ./.github/actions/ming-cli
+        with:
+          target: ${{ matrix.target }}
+  mobile:
+    environment: ming-source
+    needs: plan
+    if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'ming-')
+    continue-on-error: true
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: ios, runner: macos-15 }
+          - { target: android, runner: ubuntu-24.04 }
+    runs-on: ${{ matrix.runner }}
+    env:
+      CARGO_BUILD_JOBS: ${{ matrix.target == 'android' && '2' || '3' }}
+    steps:
+      - *source
+      - *verify
+      - uses: ./.github/actions/ming-client
+        with:
+          target: ${{ matrix.target }}
+  publish:
+    environment: ming-source
+    if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'v')
+    needs: [build, pro-client]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+      contents: write
+    steps:
+      - *source
+      - *verify
+      - uses: actions/download-artifact@v5
+        with:
+          path: artifacts
+      - run: |
+          for arch in amd64 arm64; do
+            install -Dm755 "artifacts/minghub-linux-$arch/minghub" "dist/$arch/minghub"
+            tar czf "minghub-linux-$arch.tar.gz" LICENSE README.md README.en.md PORTING.md docs/build.md docs/screenshots logo.png compose.yaml compose.relay.yaml .env.example -C "dist/$arch" minghub
+          done
+          cp artifacts/image-*/*.tar.gz .
+          cp artifacts/easytier-protocol/easytier.bin .
+          sha256sum minghub-*.tar.gz easytier.bin > SHA256SUMS
+          mkdir runtime
+          cp LICENSE runtime/
+          sed -n '/^FROM debian:/,$p' Dockerfile > runtime/Dockerfile
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish multi-architecture runtime
+        env:
+          IMAGE: ghcr.io/ca-x/minghub
+        run: |
+          set -euo pipefail
+          docker buildx build --push --platform linux/amd64,linux/arm64 \
+            --build-context binaries=./dist \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --label "org.opencontainers.image.version=${RELEASE_TAG#v}" \
+            -t "$IMAGE:$RELEASE_TAG" -t "$IMAGE:${RELEASE_TAG#v}" \
+            -t "$IMAGE:sha-${SOURCE_SHA:0:7}" -t "$IMAGE:latest" ./runtime
+      - name: Publish MingHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" -R ca-x/minghub-web --target "$GITHUB_SHA" --latest \
+            --title "鸣枢 MingHub · $RELEASE_TAG" --notes 'https://ca-x.github.io/minghub-web/#deploy · Source code archives contain the website only.' \
+            minghub-{linux,image}-{amd64,arm64}.tar.gz easytier.bin SHA256SUMS
+  release:
+    environment: ming-signing
+    permissions:
+      contents: write
+    needs: [cli, client]
+    if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'ming-v')
+    env:
+      RELEASE_REPO: ca-x/minghub-web
+    runs-on: ubuntu-latest
+    steps:
+      - *source
+      - *verify
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: 'ming-@(linux|macos|windows|cli-*)'
+          merge-multiple: true
+          path: packages
+      - name: Sign desktop updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_KEY: ${{ secrets.MING_UPDATE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$UPDATE_KEY"
+          file=nsh-linux-x86_64.tar.gz
+          gh release download "$NSH_VERSION" -R longbridge/nsh -p "$file"
+          echo "$NSH_LINUX_SHA256  $file" | sha256sum -c -
+          mkdir tool && tar xzf "$file" -C tool
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$UPDATE_KEY" > "$key"
+          jq '.updater = {source:"runtime",publicKey:env.MING_UPDATE_PUBLIC_KEY}' ming/nsh.json > "$RUNNER_TEMP/nsh.json"
+          mv "$RUNNER_TEMP/nsh.json" ming/nsh.json
+          version=${RELEASE_TAG#ming-v}
+          python3 - "packages/ming-$version-windows-x86_64.zip" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import PureWindowsPath
+
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              entries = [(PureWindowsPath(entry.filename).as_posix(), entry.file_size)
+                         for entry in archive.infolist()]
+              for name in ("ming/ming.exe", "ming/ming-cli.exe"):
+                  candidates = [(path, size) for path, size in entries if path.casefold() == name.casefold()]
+                  if len(candidates) != 1 or candidates[0][0] != name or not candidates[0][1]:
+                      raise SystemExit(f"Missing or ambiguous update executable: {name}")
+          PY
+          "$(find tool -type f -name nsh -print -quit)" update-manifest --entry ming --out packages \
+            --base-url "https://github.com/$RELEASE_REPO/releases/download/$RELEASE_TAG" \
+            --key "$key" packages/ming-"$version"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip}
+      - name: Publish Ming release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd packages
+          version=${RELEASE_TAG#ming-v}
+          files=(
+            latest.json latest.json.sig
+            ming-linux-x86_64.tar.gz ming-macos-arm64.zip ming-windows-x86_64.zip ming-setup.exe
+            ming-"$version"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip}
+            ming-cli-{x86_64,aarch64}-{apple-darwin.tar.gz,pc-windows-msvc.zip,unknown-linux-gnu.tar.gz,unknown-linux-musl.tar.gz}
+          )
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$RELEASE_TAG" -R "$RELEASE_REPO" --target "$GITHUB_SHA" --latest=false \
+            --title "鸣台 · $RELEASE_TAG" --notes 'https://ca-x.github.io/minghub-web/#download · Source code archives contain the website only.' \
+            SHA256SUMS "${files[@]}"
+  publish-mobile:
+    permissions:
+      contents: write
+    needs: [release, mobile]
+    if: ${{ !cancelled() && needs.release.result == 'success' && startsWith(github.event.client_payload.tag, 'ming-v') }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: 'ming-@(android|ios)'
+          merge-multiple: true
+      - name: Attach available mobile builds and refresh downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=ca-x/minghub-web
+          existing=$(gh release view "$RELEASE_TAG" -R "$repo" --json assets)
+          failed=0
+          for file in ming-android-arm64-debug.apk ming-ios-unsigned.zip; do
+            if [[ ! -s "$file" ]]; then
+              echo "::warning::No optional build for $file"
+              continue
+            fi
+            sha256sum "$file" > "$file.sha256"
+            for asset in "$file" "$file.sha256"; do
+              if jq -e --arg name "$asset" '.assets[] | select(.name == $name)' <<< "$existing" >/dev/null; then
+                digest=$(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest' <<< "$existing")
+                if [[ "$digest" != "sha256:$(sha256sum "$asset" | cut -d' ' -f1)" ]]; then
+                  echo "::warning::Refusing to replace $asset with different content"
+                  failed=1
+                  break
+                fi
+              elif ! gh release upload "$RELEASE_TAG" -R "$repo" "$asset"; then
+                failed=1
+                break
+              fi
+            done
+          done
+          exit "$failed"
+  refresh-pages:
+    needs: [publish, release, publish-mobile]
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.release.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main
