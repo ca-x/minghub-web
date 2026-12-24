@@ -34,6 +34,26 @@ jobs:
           if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists'; exit 1
           fi
+  verify-signing:
+    needs: plan
+    if: github.event.action == 'ming-check'
+    environment: ming-signing
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Verify the existing desktop update key pair
+        env:
+          UPDATE_KEY: ${{ secrets.MING_UPDATE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, os, subprocess
+          seed = base64.b64decode(os.environ.pop('UPDATE_KEY'))
+          der = bytes.fromhex('302e020100300506032b657004220420') + seed
+          key = subprocess.check_output(['openssl', 'pkey', '-inform', 'DER', '-pubout', '-outform', 'DER'], input=der)
+          if key[-32:] != base64.b64decode(os.environ['MING_UPDATE_PUBLIC_KEY']):
+              raise SystemExit('Desktop signing key mismatch')
+          PY
   check:
     needs: plan
     if: github.event.action == 'ming-check'
