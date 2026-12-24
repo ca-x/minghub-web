@@ -1,0 +1,51 @@
+name: Check for new MingHub tags
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+concurrency: check-source-tags
+permissions:
+  contents: write
+  actions: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ming-source
+    timeout-minutes: 5
+    steps:
+      - name: Read stable release refs only
+        env:
+          DEPLOY_KEY: ${{ secrets.SRC_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'unlink "$key"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          unset DEPLOY_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/hosts"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/hosts"
+          git ls-remote --tags git@github.com:ca-x/minghub.git 'refs/tags/v*' 'refs/tags/ming-v*' > "$RUNNER_TEMP/refs"
+      - name: Dispatch unseen stable tags, oldest first per product
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api=repos/$GITHUB_REPOSITORY
+          gh api "$api/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' > releases
+          gh api "$api/actions/workflows/build.yml/runs?per_page=100" --jq '.workflow_runs[].display_title' > runs
+          for prefix in v ming-v; do
+            pattern="^${prefix}[0-9]+\\.[0-9]+\\.[0-9]+$"
+            latest=$(grep -E "$pattern" releases | sort -V | tail -1)
+            tag=$(cut -f2 "$RUNNER_TEMP/refs" | sed 's@^refs/tags/@@' | grep -E "$pattern" | sort -V | awk -v last="$latest" 'found && !next_tag {next_tag=$0} $0==last {found=1} END {if (!found) exit 1; print next_tag}')
+            [[ -n $tag ]] || continue
+            if grep -Fxq "ming-release · $tag" runs; then
+              echo "Already attempted $tag; retry failed jobs from the build run."
+              continue
+            fi
+            sha=$(awk -v ref="refs/tags/$tag" '$2==ref {sha=$1} $2==ref"^{}" {commit=$1} END {print commit ? commit : sha}' "$RUNNER_TEMP/refs")
+            [[ $sha =~ ^[0-9a-f]{40}$ ]]
+            gh api "$api/dispatches" -f event_type=ming-release -f "client_payload[tag]=$tag" -f "client_payload[sha]=$sha"
+            echo "Dispatched $tag"
+          done
