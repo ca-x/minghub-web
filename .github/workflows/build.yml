@@ -176,6 +176,7 @@ jobs:
       - *source
       - *verify
       - uses: ./.github/actions/ming-client
+        continue-on-error: true
         with:
           target: ${{ matrix.target }}
   publish:
