@@ -307,6 +307,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v5
+        continue-on-error: true
         with:
           pattern: 'ming-@(android|ios)'
           merge-multiple: true
