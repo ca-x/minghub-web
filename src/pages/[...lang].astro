@@ -45,9 +45,9 @@ const mobile = [
   if (!assets || !assets.has(`${url}.sha256`)) return []
   return [[label,file],[`${label.split(' ')[0]} SHA256`,`${file}.sha256`]]
 })
-const macDesktop = !assets || assets.has(`${repo}/releases/download/${ming}/ming-macos-arm64.zip`)
-  ? [['macOS Apple Silicon','ming-macos-arm64.zip']]
-  : []
+const macFile = ['ming-macos-arm64.dmg','ming-macos-arm64.zip'].find(file =>
+  assets ? assets.has(`${repo}/releases/download/${ming}/${file}`) : file.endsWith('.zip'))
+const macDesktop = macFile ? [['macOS Apple Silicon',macFile]] : []
 const groups = [
   {name:`${server} ${hub}`,tag:hub,files:['amd64','arm64'].flatMap(arch=>[[`Linux ${arch}`,`minghub-linux-${arch}.tar.gz`],[`Docker ${arch}`,`minghub-image-${arch}.tar.gz`]])},
   {name:`${text('鸣台 Ming','Ming')} ${ming.slice(5)}`,tag:ming,files:[['Windows x64','ming-setup.exe'],...macDesktop,['Linux x64','ming-linux-x86_64.tar.gz'],...mobile]},

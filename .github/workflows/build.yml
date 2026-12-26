@@ -290,7 +290,7 @@ jobs:
           version=${RELEASE_TAG#ming-v}
           files=(
             latest.json latest.json.sig
-            ming-linux-x86_64.tar.gz ming-macos-arm64.zip ming-windows-x86_64.zip ming-setup.exe
+            ming-linux-x86_64.tar.gz ming-macos-arm64.dmg ming-macos-arm64.zip ming-windows-x86_64.zip ming-setup.exe
             ming-"$version"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip}
             ming-cli-{x86_64,aarch64}-{apple-darwin.tar.gz,pc-windows-msvc.zip,unknown-linux-gnu.tar.gz,unknown-linux-musl.tar.gz}
           )
