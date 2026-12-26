@@ -1,0 +1,228 @@
+{
+  "schema": 2,
+  "plugins": [
+    {
+      "schema": 2,
+      "adapter": "tailnet",
+      "platforms": [
+        "linux-x64",
+        "linux-arm64",
+        "macos-arm64",
+        "windows-x64"
+      ],
+      "id": "tailscale",
+      "name": "Tailscale",
+      "target": "both",
+      "version": "2.0.1",
+      "summary": {
+        "zh": "独立连接 Tailnet，识别 MagicDNS 名称、探测链路并接入指定的 TCP 服务。",
+        "en": "Join a tailnet, recognize MagicDNS names, probe peers and access a shared TCP service."
+      },
+      "settings": {
+        "control": "udpPort",
+        "default": 41641,
+        "clientDefault": 0,
+        "min": 1024,
+        "max": 65535,
+        "apply": "reconnect",
+        "schema": 2
+      },
+      "runtime": "rutis",
+      "management": [
+        "server",
+        "local",
+        "managed"
+      ],
+      "execution": "host",
+      "capabilities": [
+        "tailnet.node",
+        "tcp.forward"
+      ],
+      "license": "official",
+      "ui": {
+        "schema": 2,
+        "icon": "layers",
+        "surfaces": {
+          "settings": "tailnet-node"
+        }
+      }
+    },
+    {
+      "schema": 2,
+      "adapter": "magic-packet",
+      "platforms": [
+        "linux-x64",
+        "linux-arm64",
+        "macos-arm64",
+        "windows-x64"
+      ],
+      "id": "wol",
+      "name": "Wake-on-LAN",
+      "target": "server",
+      "version": "2.0.0",
+      "summary": {
+        "zh": "在鸣枢选择一台在线鸣台，由它向所在局域网发送唤醒包。",
+        "en": "Choose an online Ming device to send a magic packet on its local network."
+      },
+      "settings": {
+        "control": "udpPort",
+        "sender": "ming",
+        "default": 9,
+        "choices": [
+          9,
+          7
+        ],
+        "apply": "nextSend",
+        "schema": 2
+      },
+      "runtime": "rutis",
+      "management": [
+        "server"
+      ],
+      "execution": "ming-agent",
+      "capabilities": [
+        "wol.broadcast"
+      ],
+      "license": "official",
+      "ui": {
+        "schema": 2,
+        "icon": "monitor",
+        "surfaces": {
+          "settings": "wake-form"
+        }
+      }
+    },
+    {
+      "schema": 2,
+      "adapter": "proxy",
+      "platforms": [
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "id": "rayfish",
+      "name": "Rayfish",
+      "target": "both",
+      "version": "2.0.0",
+      "summary": {
+        "zh": "通过本机代理或 TCP 转发访问 .ray 设备，不修改系统 DNS。仅限 Linux x64 / arm64 普通用户。",
+        "en": "Reach .ray devices via local proxies or TCP forwards without changing system DNS. Linux x64 / arm64, non-root only."
+      },
+      "settings": {
+        "control": "page",
+        "schema": 2
+      },
+      "runtime": "rutis",
+      "management": [
+        "server",
+        "local"
+      ],
+      "execution": "host",
+      "capabilities": [
+        "rayfish.rootless",
+        "tcp.forward"
+      ],
+      "license": "official",
+      "ui": {
+        "schema": 2,
+        "icon": "server",
+        "surfaces": {
+          "settings": "proxy-page"
+        }
+      }
+    },
+    {
+      "schema": 2,
+      "adapter": "transfer",
+      "platforms": [
+        "linux-x64",
+        "linux-arm64",
+        "macos-arm64",
+        "windows-x64"
+      ],
+      "id": "localsend",
+      "name": "LocalSend",
+      "target": "client",
+      "version": "2.0.0",
+      "summary": {
+        "zh": "与附近及虚拟网络中的 LocalSend 设备互发文本、图片和文件，无需另装应用。",
+        "en": "Exchange text, pictures and files with LocalSend devices on LAN and virtual networks."
+      },
+      "settings": {
+        "schema": 2,
+        "control": "transfer",
+        "label": [
+          "自动接收 LocalSend 来件",
+          "Auto-accept LocalSend transfers"
+        ],
+        "hint": [
+          "默认先询问。开启后，网络中的陌生设备也能直接写入本机接收目录。",
+          "Ask first by default. If enabled, even unknown devices can save files to your receive folder."
+        ]
+      },
+      "runtime": "rutis",
+      "management": [
+        "local"
+      ],
+      "execution": "host",
+      "capabilities": [
+        "device.discovery",
+        "transfer.send",
+        "transfer.receive"
+      ],
+      "license": "official",
+      "ui": {
+        "schema": 2,
+        "icon": "network",
+        "surfaces": {
+          "settings": "transfer-options",
+          "targets": "device-list",
+          "inbox": "receive-card",
+          "progress": "transfer-status"
+        }
+      }
+    },
+    {
+      "schema": 2,
+      "adapter": "remote-desktop",
+      "platforms": [
+        "linux-x64",
+        "linux-arm64",
+        "macos-arm64",
+        "windows-x64"
+      ],
+      "id": "rainremote",
+      "name": "RainRemote",
+      "target": "client",
+      "version": "2.0.1",
+      "summary": {
+        "zh": "在虚拟网络中远程控制或只读共享屏幕。独立窗口，逐次确认，支持随机和固定密钥。",
+        "en": "Control a desktop or share your screen view-only over your virtual network. Separate window, per-session consent and random or fixed keys."
+      },
+      "settings": {
+        "schema": 2,
+        "control": "desktop"
+      },
+      "runtime": "rutis",
+      "management": [
+        "local"
+      ],
+      "execution": "host",
+      "capabilities": [
+        "device.discovery",
+        "desktop.control",
+        "desktop.host",
+        "desktop.share"
+      ],
+      "license": "official",
+      "ui": {
+        "schema": 2,
+        "icon": "droplet",
+        "surfaces": {
+          "settings": "desktop-options",
+          "remote": "peer-action",
+          "session": "native-window"
+        }
+      }
+    }
+  ]
+}

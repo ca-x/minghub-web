@@ -1,0 +1,51 @@
+{
+  "schema": 2,
+  "adapter": "transfer",
+  "platforms": [
+    "linux-x64",
+    "linux-arm64",
+    "macos-arm64",
+    "windows-x64"
+  ],
+  "id": "localsend",
+  "name": "LocalSend",
+  "target": "client",
+  "version": "2.0.0",
+  "summary": {
+    "zh": "与附近及虚拟网络中的 LocalSend 设备互发文本、图片和文件，无需另装应用。",
+    "en": "Exchange text, pictures and files with LocalSend devices on LAN and virtual networks."
+  },
+  "settings": {
+    "schema": 2,
+    "control": "transfer",
+    "label": [
+      "自动接收 LocalSend 来件",
+      "Auto-accept LocalSend transfers"
+    ],
+    "hint": [
+      "默认先询问。开启后，网络中的陌生设备也能直接写入本机接收目录。",
+      "Ask first by default. If enabled, even unknown devices can save files to your receive folder."
+    ]
+  },
+  "runtime": "rutis",
+  "management": [
+    "local"
+  ],
+  "execution": "host",
+  "capabilities": [
+    "device.discovery",
+    "transfer.send",
+    "transfer.receive"
+  ],
+  "license": "official",
+  "ui": {
+    "schema": 2,
+    "icon": "network",
+    "surfaces": {
+      "settings": "transfer-options",
+      "targets": "device-list",
+      "inbox": "receive-card",
+      "progress": "transfer-status"
+    }
+  }
+}

@@ -38,3 +38,62 @@ local = dict(options, port=1080, agent='', proxy=proxy)
 check('options', local, dict(options, proxy=proxy), dict(local, port=0),
       dict(local, assigned={'1'*64: 'Desktop'}), dict(local, proxy=dict(proxy, code='secret')),
       dict(local, proxy=dict(proxy, forwards=['18080=example.org:80'])))
+
+# V2 is validated offline, never by following a remote schema URL.
+from referencing import Registry, Resource
+
+def read(path):
+    return json.loads((public / path).read_text())
+
+native = read('schemas/plugin-v2.schema.json')
+refs = Registry().with_resource(native['$id'], Resource.from_contents(native))
+
+def v2(name, data, *bad):
+    schema = read(f'schemas/{name}-v2.schema.json')
+    Validator.check_schema(schema)
+    validate = Validator(schema, registry=refs, format_checker=FormatChecker())
+    validate.validate(data)
+    for invalid in [dict(data,schema=1), *bad]:
+        assert not validate.is_valid(invalid), invalid
+
+example = read('schemas/plugin-v2.example.json')
+ui = example['ui']
+v2('plugin',example,dict(example,ui=dict(ui,script='run')),dict(example,ui=dict(ui,icon='https://example.org/x')),
+   dict(example,ui=dict(ui,surfaces=dict(ui['surfaces'],inbox='webview'))),dict(example,target='both'),
+   dict(example,capabilities=['transfer.send']),dict(example,license='community'), dict(example,settings={'schema':2}))
+catalog = read('plugins-v2.json')
+v2('plugins', catalog)
+by_id = {spec['id']: spec for spec in catalog['plugins']}
+assert len(by_id) == len(catalog['plugins'])
+assert {spec['adapter'] for spec in by_id.values()} >= {'transfer', 'proxy', 'tailnet', 'magic-packet', 'remote-desktop'}
+assert by_id['localsend'] == example
+assert by_id['rainremote'] == read('schemas/desktop-v2.example.json')
+v2('plugins',{'schema':2,'plugins':[example]}, {'schema':2,'plugins':[example,example]})
+v2('launcher', read('schemas/launcher-v2.example.json'), dict(launcher,schema=2,ui=ui))
+v2('downloads',dict(downloads,schema=2))
+transfer = dict(options,schema=2,agent='',port=0,auto_accept=False)
+v2('options',transfer,dict(transfer,port=7),dict(transfer,auto_accept='yes'))
+device = dict(id='p',name='Phone',ip='10.8.0.1',secure=True)
+v2('transfer-patch',dict(ready=True,devices=[device],receiving=dict(done=1,size=5),sending='waiting'),
+   {}, dict(ready=True,devices={}), dict(devices=[dict(device,secure='yes')]), dict(devices=[dict(device,ip='local')]),
+   dict(inbox=[dict(id='a',sender='Phone',text='x',name='a')]), dict(receiving=dict(done=-1,size=3)),
+   dict(sending='queued'),dict(ready=True,instance='old'),dict(cursor='forged'))
+v2('transfer-patch',dict(offer=None,receiving=None,sending=None,inbox=[dict(id='m',sender='Phone',name='a',size=1)]))
+for doc in ['PLUGINS.md', 'PLUGINS.en.md']:
+    for line in (public.parent/doc).read_text().splitlines():
+        if line.startswith('< {'):
+            v2('transfer-patch', json.loads(line[2:]))
+assert (public/'skills/minghub-plugin-v2/SKILL.md').read_text().startswith('---\nname: minghub-plugin-v2\ndescription: Use when ')
+print('V2: manifest, UI, transfer patches, feed, launcher, settings and Skill verified; V1 inputs rejected')
+
+# A remote session is not an arbitrary embedded view or a transfer provider.
+desktop = read('schemas/desktop-v2.example.json')
+ui = desktop['ui']
+v2('plugin', desktop, dict(desktop,management=['server']),dict(desktop,ui=example['ui']),
+   dict(desktop,capabilities=['desktop.control']),dict(desktop,ui=dict(ui,surfaces=dict(ui['surfaces'],session='webview'))),
+   dict(desktop,settings=dict(desktop['settings'],key='secret')))
+for doc in [public/'skills/minghub-plugin-v2/SKILL.md', public.parent/'PLUGINS.md', public.parent/'PLUGINS.en.md']:
+    body = doc.read_text()
+    for concept in ('remote-desktop','native-window','peer-action','ticket','15','53481','GStreamer','runtimePercent','cancelInstall','SHA-256'):
+        assert concept in body, (doc, concept)
+print('Desktop V2: no webview, secret-bearing settings or partial permission sets; developer guidance present')

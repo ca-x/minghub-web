@@ -1,0 +1,57 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://ca-x.github.io/minghub-web/schemas/plugin-v2.schema.json",
+  "title":"MingHub official native plugin V2 (not a trust grant)",
+  "type":"object", "additionalProperties":false,
+  "required":["schema","id","name","version","summary","runtime","license","platforms","adapter","target","management","execution","capabilities","settings","ui"],
+  "properties":{
+    "schema":{"const":2}, "license":{"const":"official"}, "runtime":{"const":"rutis"},
+    "id":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,51}$"},
+    "version":{"type":"string","maxLength":32,"pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "name":{"allOf":[{"$ref":"#/$defs/text"},{"maxLength":80}]},
+    "summary":{"type":"object","additionalProperties":false,"required":["zh","en"],"properties":{"zh":{"$ref":"#/$defs/text"},"en":{"$ref":"#/$defs/text"}}},
+    "platforms":{"type":"array","uniqueItems":true,"minItems":1,"items":{"enum":["linux-x64","linux-arm64","macos-arm64","windows-x64"]}},
+    "adapter":{"enum":["tailnet","magic-packet","proxy","transfer","remote-desktop"]},
+    "target":{},"management":{},"execution":{},"capabilities":{},"settings":{},
+    "ui":{"type":"object","additionalProperties":false,"required":["schema","icon","surfaces"],"properties":{
+      "schema":{"const":2},"icon":{"enum":["layers","network","server","monitor","droplet"]},"surfaces":{"type":"object"}
+    }}
+  },
+  "$defs":{
+    "text":{"type":"string","minLength":1,"maxLength":320,"pattern":"^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]).*\\S"},
+    "label":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/text"}}
+  },
+  "oneOf":[
+    {"properties":{
+      "adapter":{"const":"remote-desktop"},"target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
+      "capabilities":{"const":["device.discovery","desktop.control","desktop.host","desktop.share"]},
+      "settings":{"const":{"schema":2,"control":"desktop"}},
+      "ui":{"properties":{"surfaces":{"const":{"settings":"desktop-options","remote":"peer-action","session":"native-window"}}}}
+    }},
+    {"properties":{
+      "adapter":{"const":"transfer"},"target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
+      "capabilities":{"const":["device.discovery","transfer.send","transfer.receive"]},
+      "settings":{"type":"object","additionalProperties":false,"required":["schema","control","label","hint"],"properties":{
+        "schema":{"const":2},"control":{"const":"transfer"},"label":{"$ref":"#/$defs/label"},"hint":{"$ref":"#/$defs/label"}
+      }},
+      "ui":{"properties":{"surfaces":{"const":{"settings":"transfer-options","targets":"device-list","inbox":"receive-card","progress":"transfer-status"}}}}
+    }},
+    {"properties":{
+      "adapter":{"const":"tailnet"},"target":{"const":"both"},"management":{"const":["server","local","managed"]},"execution":{"const":"host"},
+      "capabilities":{"const":["tailnet.node","tcp.forward"]},
+      "settings":{"const":{"schema":2,"control":"udpPort","default":41641,"clientDefault":0,"min":1024,"max":65535,"apply":"reconnect"}},
+      "ui":{"properties":{"surfaces":{"const":{"settings":"tailnet-node"}}}}
+    }},
+    {"properties":{
+      "adapter":{"const":"magic-packet"},"target":{"const":"server"},"management":{"const":["server"]},"execution":{"const":"ming-agent"},
+      "capabilities":{"const":["wol.broadcast"]},
+      "settings":{"const":{"schema":2,"control":"udpPort","sender":"ming","default":9,"choices":[9,7],"apply":"nextSend"}},
+      "ui":{"properties":{"surfaces":{"const":{"settings":"wake-form"}}}}
+    }},
+    {"properties":{
+      "adapter":{"const":"proxy"},"target":{"const":"both"},"management":{"const":["server","local"]},"execution":{"const":"host"},
+      "platforms":{"items":{"enum":["linux-x64","linux-arm64"]}},"capabilities":{"const":["rayfish.rootless","tcp.forward"]},
+      "settings":{"const":{"schema":2,"control":"page"}},"ui":{"properties":{"surfaces":{"const":{"settings":"proxy-page"}}}}
+    }}
+  ]
+}

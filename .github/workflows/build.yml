@@ -114,7 +114,7 @@ jobs:
         include:
           - { target: linux, runner: ubuntu-24.04 }
           - { target: windows, runner: windows-2025 }
-          - { target: macos, runner: macos-15 }
+          - { target: macos, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
     steps:
       - *source
@@ -147,7 +147,7 @@ jobs:
           - { target: x86_64-pc-windows-msvc, runner: windows-2025 }
           - { target: aarch64-pc-windows-msvc, runner: windows-11-arm }
           - { target: x86_64-apple-darwin, runner: macos-15-intel }
-          - { target: aarch64-apple-darwin, runner: macos-15 }
+          - { target: aarch64-apple-darwin, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
     env:
       TARGET: ${{ matrix.target }}
@@ -167,7 +167,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: ios, runner: macos-15 }
+          - { target: ios, runner: macos-26 }
           - { target: android, runner: ubuntu-24.04 }
     runs-on: ${{ matrix.runner }}
     env:

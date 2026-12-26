@@ -158,11 +158,26 @@ openssl rand -hex 24`}</code></pre>
         <p>{text(`ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。在线设置 MINGHUB_IMAGE=${image}，离线设置 MINGHUB_IMAGE=minghub:local。`,`For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password. Set MINGHUB_IMAGE=${image} online or MINGHUB_IMAGE=minghub:local offline.`)}</p>
         <pre><code>docker compose -f compose.yaml -f compose.relay.yaml up -d</code></pre>
       </details>
+      <details id="windows-plugins">
+        <summary>{text('Windows 上怎样使用 LocalSend 和 RainRemote？','How do I use LocalSend and RainRemote on Windows?')}</summary>
+        <p>{text('使用 Windows x64、鸣台 0.1.42+ 和鸣枢 0.3.66+。专业版和旗舰版可在鸣台「插件管理」安装并启用这两款插件，不要直接双击插件 EXE。','Use Windows x64, Ming 0.1.42+ and MingHub 0.3.66+. On Professional or Ultimate, install and enable the plugins in Ming → Plugin management. Do not launch the plugin EXEs directly.')}</p>
+        <p><strong>LocalSend</strong> · {text('无需另装 LocalSend。发送时选择带 LocalSend 图标的设备。接收文件沿用鸣台目录，自动接收默认关闭。','No separate LocalSend app is required. Choose a device with the LocalSend icon when sending. Incoming files use your Ming save folder. Auto-accept is off by default.')}</p>
+        <p><strong>RainRemote</strong> · {text('点击安装后，鸣台会复用兼容的 GStreamer，缺少时自动下载并校验专用运行库（通常 8.2 MiB）。无需管理员权限，不修改系统 PATH。两端通过 HTTPS 登录同一鸣枢，加入同一虚拟网络并启用插件。','Click Install. Ming reuses compatible GStreamer libraries or automatically downloads and verifies a private runtime (normally 8.2 MiB). No admin rights or system PATH changes. Both peers must use the same HTTPS MingHub, join the same virtual network and enable the plugin.')}</p>
+        <p>{text('下载失败？检查插件下载代理后重试。也可在默认目录完整安装','Download failed? Check your plugin download proxy and retry, or use the default location for the complete')} <a href="https://gstreamer.freedesktop.org/download/">GStreamer MSVC x86_64 Runtime ↗</a>{text('，无需开发包。',' (no SDK required).')}</p>
+        <p>{text('「远程」没有水滴？请确认对方已解锁并允许请求，且虚拟网络内 TCP 53481 双向可达。探测成功后才显示入口，无需映射公网端口。','No drop icon under Remote? Check that the other desktop is unlocked, requests are enabled and TCP 53481 works both ways on the virtual network. The icon appears only after a successful probe. Do not forward the port to the internet.')}</p>
+      </details>
+      <details id="plugin-v2">
+        <summary>{text('开发插件：如何接入鸣台的界面？','Plugin development: how does a plugin integrate with Ming?')}</summary>
+        <p>{text('V2 开发规范与 V1 不兼容。官方插件声明设置、设备列表、收件确认和进度，由客户端渲染。社区插件限 HTTPS 快捷入口。LocalSend 直接接入「发送文件」；RainRemote 经同网探测显示水滴，独立窗口处理远程会话。','V2 is a breaking change. Ming renders the settings, device list, incoming offers and progress declared by official plugins. Community extensions are HTTPS shortcuts only. LocalSend appears in the file picker. RainRemote adds a droplet for compatible peers and opens a separate session window.')}</p>
+        <p><a href={`${repo}/blob/main/${en ? 'PLUGINS.en.md' : 'PLUGINS.md'}`}>{text('V2 接口规范','V2 specification')} ↗</a> · <a href={`${base}schemas/plugin-v2.schema.json`}>JSON Schema</a> · <a href={`${base}schemas/plugin-v2.example.json`}>{text('示例清单','Manifest example')}</a></p>
+        <p><a href={`${base}plugins-v2.json`}>{text('官方插件目录','Official catalog')}</a> · <a href={`${base}schemas/desktop-v2.example.json`}>{text('独立窗口示例','Native window example')}</a></p>
+        <a href={`${base}skills/minghub-plugin-v2/SKILL.md`} download="SKILL.md">{text('下载开发 Skill','Download developer Skill')} ↓</a>
+      </details>
       <details id="plugins">
         <summary>{text('如何启用服务端插件？','How do I enable server plugins?')}</summary>
         <p>{text('懒猫 0.3.56 起，设置向导里的「插件管理账号」留空即可。用鸣枢系统管理员登录，打开「插件管理 → 插件市场」。','On LazyCat 0.3.56 or later, leave the plugin administrator blank in setup. Sign in as the MingHub system administrator and open Plugin management → Plugin market.')}</p>
         <p>{text('Linux 和 Docker 默认关闭。鸣枢 0.3.56 起，可设置','Linux and Docker installations default to off. On MingHub 0.3.56 or later, set')} <code>MINGHUB_PLUGIN_OWNER=@admin</code> {text('并重启进程或重建容器。','and restart the process or recreate the container.')}</p>
-        <a href={`${repo}/blob/main/PLUGINS.md`}>{text('查看插件安装、配置和备份说明','Installation, settings and backups (Chinese)')} ↗</a>
+        <a href={`${repo}/blob/main/${en ? 'PLUGINS.en.md' : 'PLUGINS.md'}`}>{text('V2 授权与升级说明','V2 licensing and upgrades')} ↗</a> · <a href={`${repo}/blob/main/PLUGINS.v1.md`}>{text('V1 历史文档','V1 archive (Chinese)')} ↗</a>
       </details>
       <ol class="list-decimal pl-6">
         <li>{text('允许设备访问 TCP 22020 和首个内置中继的 TCP、UDP 11010。不要将管理端口 8080 直接暴露到公网。','Allow clients to reach TCP 22020 and the first relay on TCP and UDP 11010. Keep port 8080 off the public internet.')}</li>

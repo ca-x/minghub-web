@@ -1,0 +1,11 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://ca-x.github.io/minghub-web/schemas/plugins-v2.schema.json",
+  "title":"MingHub public V2 catalog",
+  "type":"object", "additionalProperties":false,
+  "required":["schema","plugins"],
+  "properties":{
+    "schema":{"const":2},
+    "plugins":{"type":"array","maxItems":200,"uniqueItems":true,"items":{"$ref":"plugin-v2.schema.json"}}
+  }
+}

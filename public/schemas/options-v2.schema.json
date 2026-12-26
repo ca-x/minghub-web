@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MingHub per-instance options snapshot v2",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "revision", "enabled", "port", "agent", "assigned"],
+  "properties": {
+    "schema": {"const":2},
+    "revision": {"type":"string", "format":"uuid"},
+    "auto_accept": {"type":"boolean"},
+    "enabled": {"type":"boolean"},
+    "port": {"type":"integer", "minimum":0, "maximum":65535},
+    "agent": {"type":"string", "pattern":"^([a-f0-9]{64})?$"},
+    "proxy": {
+      "type":"object", "additionalProperties":false, "required":["http","forwards"],
+      "properties":{
+        "http":{"type":["integer","null"],"minimum":1024,"maximum":65535},
+        "forwards":{"type":"array","maxItems":16,"uniqueItems":true,"items":{
+          "type":"string","pattern":"^[0-9]{1,5}=([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.){2}ray:[0-9]{1,5}$"
+        }}
+      }
+    },
+    "assigned": {"type":"object", "maxProperties":128,"propertyNames":{"pattern":"^[a-f0-9]{64}$"},"additionalProperties":{"type":"string","minLength":1,"maxLength":256}}
+  },
+  "dependentSchemas": {
+    "auto_accept":{"properties":{"port":{"const":0},"assigned":{"maxProperties":0},"agent":{"const":""}},"not":{"required":["proxy"]}}
+  },
+  "oneOf": [
+    {"required":["proxy"],"properties":{"port":{"minimum":1024},"agent":{"const":""},"assigned":{"maxProperties":0}}},
+    {"not":{"required":["proxy"]},"properties":{"port":{"enum":[7,9]},"assigned":{"maxProperties":0}}},
+    {"not":{"required":["proxy"]},"properties":{"port":{"anyOf":[{"const":0},{"minimum":1024}]},"agent":{"const":""}}}
+  ]
+}

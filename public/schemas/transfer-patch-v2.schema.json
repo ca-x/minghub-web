@@ -1,0 +1,41 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://ca-x.github.io/minghub-web/schemas/transfer-patch-v2.schema.json",
+  "title":"Ming transfer V2: one stdout patch, not the host snapshot",
+  "type":"object", "additionalProperties":false, "minProperties":1,
+  "$defs":{
+    "label":{"type":"string","pattern":"\\S"},
+    "bytes":{"type":"integer","minimum":0,"maximum":18446744073709551615},
+    "device":{
+      "type":"object","additionalProperties":false,"required":["id","name","ip","secure"],
+      "properties":{"id":{"$ref":"#/$defs/label"},"name":{"$ref":"#/$defs/label"},"ip":{"type":"string","format":"ipv4"},"secure":{"type":"boolean"}}
+    },
+    "offer":{
+      "type":"object","additionalProperties":false,"required":["id","sender","name","size","text","count"],
+      "properties":{
+        "id":{"$ref":"#/$defs/label"},"sender":{"$ref":"#/$defs/label"},"name":{"$ref":"#/$defs/label"},
+        "size":{"$ref":"#/$defs/bytes"},"text":{"type":"boolean"},"count":{"type":"integer","minimum":1,"maximum":18446744073709551615}
+      }
+    },
+    "message":{
+      "type":"object","additionalProperties":false,"required":["id","sender"],
+      "properties":{
+        "id":{"$ref":"#/$defs/label"},"sender":{"$ref":"#/$defs/label"},"name":{"$ref":"#/$defs/label"},
+        "size":{"$ref":"#/$defs/bytes"},"text":{"type":"string"}
+      },
+      "oneOf":[{"required":["text"],"maxProperties":3},{"required":["name","size"],"maxProperties":4}]
+    }
+  },
+  "properties":{
+    "ready":{"type":"boolean"}, "alias":{"$ref":"#/$defs/label"},
+    "devices":{"type":"array","items":{"$ref":"#/$defs/device"}},
+    "offer":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/offer"}]},
+    "inbox":{"type":"array","items":{"$ref":"#/$defs/message"}},
+    "receiving":{
+      "type":["object","null"],"additionalProperties":false,"required":["done","size"],
+      "properties":{"done":{"$ref":"#/$defs/bytes"},"size":{"$ref":"#/$defs/bytes"}}
+    },
+    "sending":{"enum":["waiting","sending","done","rejected","unknown","failed",null]},
+    "sent":{"$ref":"#/$defs/bytes"},"total":{"$ref":"#/$defs/bytes"}
+  }
+}
