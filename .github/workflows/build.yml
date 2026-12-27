@@ -2,8 +2,8 @@ name: Build release packages
 run-name: ${{ github.event.action }} · ${{ github.event.client_payload.tag }}
 on:
   repository_dispatch:
-    types: [ming-release, ming-check]
-concurrency: release-${{ github.event.client_payload.tag }}
+    types: [ming-release, ming-check, ming-macos-service-check]
+concurrency: ${{ github.event.action == 'ming-macos-service-check' && 'macos-service' || 'release' }}-${{ github.event.client_payload.tag }}
 permissions:
   contents: read
 env:
@@ -30,6 +30,10 @@ jobs:
           [[ $RELEASE_TAG =~ ^(ming-)?v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
           if [[ $RELEASE_TAG == ming-* ]]; then test -n "$MING_UPDATE_PUBLIC_KEY"; fi
+          if [[ $DISPATCH_TYPE == ming-macos-service-check ]]; then
+            [[ $RELEASE_TAG == ming-v* ]]
+            exit 0
+          fi
           if [[ $DISPATCH_TYPE == ming-check ]]; then exit 0; fi
           if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists'; exit 1
@@ -151,12 +155,47 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       TARGET: ${{ matrix.target }}
+      MING_VERIFY_LAUNCHCTL: 'false'
+    steps:
+      - *source
+      - *verify
+      # Older immutable tags bundle a privileged, host-mutating launchd test
+      # with the build. Adapt only the reviewed action, never the product code.
+      - name: Separate the legacy launchctl test from release builds
+        if: matrix.target == 'aarch64-apple-darwin'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          path = Path('.github/actions/ming-cli/action.yml')
+          original = path.read_bytes()
+          if hashlib.sha256(original).hexdigest() == '9cd1135c76d4206eeeea0c9c77a81b96f04f072ca442a4b77b48ea294e0be7cc':
+              step = b'    - name: Verify macOS service registration repair\n      if: '
+              if original.count(step) != 1:
+                  raise SystemExit('Unexpected macOS service check')
+              path.write_bytes(original.replace(step, step + b"env.MING_VERIFY_LAUNCHCTL == 'true' && "))
+              print('launchctl registration repair runs only in ming-macos-service-check')
+          PY
+      - uses: ./.github/actions/ming-cli
+        with:
+          target: ${{ matrix.target }}
+  macos-service-check:
+    environment: ming-source
+    needs: plan
+    if: github.event.action == 'ming-macos-service-check'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      TARGET: aarch64-apple-darwin
+      MING_VERIFY_LAUNCHCTL: 'true'
     steps:
       - *source
       - *verify
       - uses: ./.github/actions/ming-cli
         with:
-          target: ${{ matrix.target }}
+          target: aarch64-apple-darwin
   mobile:
     environment: ming-source
     needs: plan
