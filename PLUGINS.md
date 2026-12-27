@@ -56,7 +56,7 @@ transfer 必须同时声明表中前四个位置。另一款相同能力的插�
 
 [Neko Terminal 2.0.1 清单示例](public/schemas/terminal-v2.example.json) 的 `id` 为 `neko-terminal`。`terminal-handoff` 仅声明 `terminal.handoff`，平台必须同时列出 `linux-x64` 和 `linux-arm64`。`ui.icon` 固定为 `terminal`，`ui.surfaces` 只有 `{"remote":"peer-action"}`。`settings` 固定为 `{"schema":2,"control":"none"}`，没有设置页或插件会话窗口。
 
-1. **本机准备。** 需要鸣台 0.1.45+、鸣枢 0.3.68+ 和有效的专业版或旗舰版。在鸣台「插件」安装并启用[小橘终端 2.0.1](https://github.com/ca-x/minghub-web/releases/tag/plugin-neko-terminal-v2.0.1)。升级不会自动安装插件；从 2.0.0 升级也要手动安装 2.0.1。插件不代装应用，也不在鸣枢或对端开启共享。
+1. **本机准备。** 需要鸣台 0.1.46+、鸣枢 0.3.68+ 和有效的专业版或旗舰版。在鸣台「插件」安装并启用[小橘终端 2.0.1](https://github.com/ca-x/minghub-web/releases/tag/plugin-neko-terminal-v2.0.1)。升级不会自动安装插件；从 2.0.0 升级也要手动安装 2.0.1。插件不代装应用，也不在鸣枢或对端开启共享。
    - **Linux 绿色版**：分别完整解压两个应用。用同一普通用户在鸣台「设置 → 通用」中注册 `ming://`，在小橘终端中注册 `neoko-terminal://`。在插件卡片点「检查关联」，对照可信来源核对程序路径和 SHA-256 后再确认。信任只保存在本机当前账号下，可在原处撤销，并非发行者验签。移动后先修复关联；移动或更新后重新核对。
    - **双方均需支持**：请使用能独立核对并信任绿色版鸣台的小橘接收端。只认系统安装路径的旧接收端仍会拒绝。原系统包继续兼容。
 2. **显示入口。** 鸣枢须已授权目标设备，并能在同一虚拟网络中临时发现它的终端。仅设备在线还不够：只有节点身份和虚拟 IP 都与未过期的发现记录匹配，才在鸣台「远程设备」或「对等节点」显示入口。

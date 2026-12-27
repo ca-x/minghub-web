@@ -28,7 +28,7 @@ V2 only。插件提供能力和状态，宿主管理界面入口、授权、进�
 
 不需要。[Neko Terminal 2.0.1 清单示例](https://ca-x.github.io/minghub-web/schemas/terminal-v2.example.json) 的 `id` 是 `neko-terminal`，仅限 Linux x64 / arm64。`terminal-handoff/client/host/["local"]`，`capabilities` 仅 `["terminal.handoff"]`，`settings` 为 `{"schema":2,"control":"none"}`。`ui.icon` 为 `terminal`，`ui.surfaces` 仅 `{"remote":"peer-action"}`。示例不表示已上架，核对官方目录与宿主支持。
 
-- 鸣台 0.1.45+ 支持 Linux 绿色版：两个应用分别注册 `ming://`、`neoko-terminal://`，在插件卡片核对路径与 SHA-256 后显式信任，接收端也须支持信任绿色版鸣台。移动或更新后重新核对；URI 关联本身不代表信任。鸣台验证本机应用与隧道；鸣枢和目标需已有设备授权。同网在线节点的身份、虚拟 IP 与有效的临时终端发现记录一致，才在「远程设备」或「对等节点」显示入口。
+- 鸣台 0.1.46+ 支持 Linux 绿色版：两个应用分别注册 `ming://`、`neoko-terminal://`，在插件卡片核对路径与 SHA-256 后显式信任，接收端也须支持信任绿色版鸣台。移动或更新后重新核对；URI 关联本身不代表信任。鸣台验证本机应用与隧道；鸣枢和目标需已有设备授权。同网在线节点的身份、虚拟 IP 与有效的临时终端发现记录一致，才在「远程设备」或「对等节点」显示入口。
 - 用户点击后，交接前再验证，只向本机应用提供一次路由提示。小橘终端独立认证和配对。不是共享服务或任意 Shell；不要传命令、登录凭证、配对密钥或终端内容。
 - 测试未注册或被替换的应用、过期记录、目标变化、切网、退出账号和禁用：拒绝旧操作，不自动重放。发现和打开应用都不代表已获会话权限。
 
