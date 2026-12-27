@@ -2,8 +2,8 @@ name: Build release packages
 run-name: ${{ github.event.action }} · ${{ github.event.client_payload.tag }}
 on:
   repository_dispatch:
-    types: [ming-release, ming-check, ming-macos-service-check]
-concurrency: ${{ github.event.action == 'ming-macos-service-check' && 'macos-service' || 'release' }}-${{ github.event.client_payload.tag }}
+    types: [ming-release, ming-check, ming-macos-check, ming-macos-service-check]
+concurrency: ${{ startsWith(github.event.action, 'ming-macos-') && github.event.action || 'release' }}-${{ github.event.client_payload.tag }}
 permissions:
   contents: read
 env:
@@ -23,14 +23,21 @@ jobs:
     steps:
       - name: Validate release inputs
         env:
+          ACCEPT_APPLE_LICENSE: ${{ vars.MING_APPLE_LICENSE_ACCEPTED }}
           DISPATCH_TYPE: ${{ github.event.action }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ $RELEASE_TAG =~ ^(ming-)?v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
-          if [[ $RELEASE_TAG == ming-* ]]; then test -n "$MING_UPDATE_PUBLIC_KEY"; fi
-          if [[ $DISPATCH_TYPE == ming-macos-service-check ]]; then
+          if [[ $RELEASE_TAG == ming-* ]]; then
+            test -n "$MING_UPDATE_PUBLIC_KEY"
+            if [[ $DISPATCH_TYPE != ming-check && $ACCEPT_APPLE_LICENSE != true ]]; then
+              echo 'Set MING_APPLE_LICENSE_ACCEPTED only after accepting the applicable Apple licenses.' >&2
+              exit 1
+            fi
+          fi
+          if [[ $DISPATCH_TYPE == ming-macos-* ]]; then
             [[ $RELEASE_TAG == ming-v* ]]
             exit 0
           fi
@@ -71,13 +78,14 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: ca-x/minghub
-          ref: refs/tags/${{ github.event.client_payload.tag }}
+          # Only the non-publishing preflight may use main. All releases require a tag.
+          ref: ${{ github.event.action == 'ming-macos-check' && 'refs/heads/main' || format('refs/tags/{0}', github.event.client_payload.tag) }}
           ssh-key: ${{ secrets.SRC_DEPLOY_KEY }}
           persist-credentials: false
           show-progress: false
           fetch-depth: ${{ github.job == 'build' && '0' || '1' }}
       - &verify
-        name: Verify tag commit
+        name: Verify private source commit
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
       - name: Check GHCR upload permission without publishing an image
@@ -118,7 +126,6 @@ jobs:
         include:
           - { target: linux, runner: ubuntu-24.04 }
           - { target: windows, runner: windows-2025 }
-          - { target: macos, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
     steps:
       - *source
@@ -150,52 +157,98 @@ jobs:
           - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm }
           - { target: x86_64-pc-windows-msvc, runner: windows-2025 }
           - { target: aarch64-pc-windows-msvc, runner: windows-11-arm }
-          - { target: x86_64-apple-darwin, runner: macos-15-intel }
-          - { target: aarch64-apple-darwin, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
     env:
       TARGET: ${{ matrix.target }}
-      MING_VERIFY_LAUNCHCTL: 'false'
     steps:
       - *source
       - *verify
-      # Older immutable tags bundle a privileged, host-mutating launchd test
-      # with the build. Adapt only the reviewed action, never the product code.
-      - name: Separate the legacy launchctl test from release builds
-        if: matrix.target == 'aarch64-apple-darwin'
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import hashlib
-          from pathlib import Path
-
-          path = Path('.github/actions/ming-cli/action.yml')
-          original = path.read_bytes()
-          if hashlib.sha256(original).hexdigest() == '9cd1135c76d4206eeeea0c9c77a81b96f04f072ca442a4b77b48ea294e0be7cc':
-              step = b'    - name: Verify macOS service registration repair\n      if: '
-              if original.count(step) != 1:
-                  raise SystemExit('Unexpected macOS service check')
-              path.write_bytes(original.replace(step, step + b"env.MING_VERIFY_LAUNCHCTL == 'true' && "))
-              print('launchctl registration repair runs only in ming-macos-service-check')
-          PY
       - uses: ./.github/actions/ming-cli
         with:
           target: ${{ matrix.target }}
-  macos-service-check:
+  macos:
     environment: ming-source
     needs: plan
-    if: github.event.action == 'ming-macos-service-check'
-    runs-on: macos-26
-    timeout-minutes: 60
+    if: (github.event.action == 'ming-release' || github.event.action == 'ming-macos-check') && startsWith(github.event.client_payload.tag, 'ming-v')
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [macos, aarch64-apple-darwin, x86_64-apple-darwin]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     env:
-      TARGET: aarch64-apple-darwin
-      MING_VERIFY_LAUNCHCTL: 'true'
+      TARGET: ${{ matrix.target }}
     steps:
       - *source
       - *verify
-      - uses: ./.github/actions/ming-cli
+      - if: matrix.target == 'macos'
+        uses: ./.github/actions/ming-client
         with:
-          target: aarch64-apple-darwin
+          target: macos
+          accept-apple-sdk-license: ${{ vars.MING_APPLE_LICENSE_ACCEPTED }}
+      - if: matrix.target != 'macos'
+        uses: ./.github/actions/ming-cli
+        with:
+          target: ${{ matrix.target }}
+          accept-apple-sdk-license: ${{ vars.MING_APPLE_LICENSE_ACCEPTED }}
+  test-macos:
+    # Never check out the source, load signing credentials or run a deploy key in the guest job.
+    needs: macos
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ming-cli-aarch64-apple-darwin
+      - run: tar -xzf ming-cli-aarch64-apple-darwin.tar.gz ./ming-cli
+      - name: Run the packaged ARM64 CLI in macOS via iDroid
+        id: smoke
+        uses: ShintoKosei/xcode-linux-arm-action/actions/test-binary@6838e6176325d7bb73daaa79e704240d52c9af86 # v1.0.2
+        with:
+          accept-apple-license: ${{ vars.MING_APPLE_LICENSE_ACCEPTED }}
+          system: macos
+          binary-path: ./ming-cli
+          binary-args: --version
+      - name: Verify the exit status and exact release version
+        env:
+          EXIT_CODE: ${{ steps.smoke.outputs.exit-code }}
+          LOG_PATH: ${{ steps.smoke.outputs.log-path }}
+        run: |
+          test "$EXIT_CODE" = 0
+          grep -F "ming-cli ${RELEASE_TAG#ming-v}" "$LOG_PATH"
+  # The privileged launchd regression needs an actual macOS host. Run it
+  # on preflights or explicitly for a release, never to build packages.
+  macos-service-check:
+    environment: ming-source
+    needs: [plan, macos]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (github.event.action == 'ming-macos-service-check' || (github.event.action == 'ming-macos-check' && needs.macos.result == 'success')) }}
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - *source
+      - *verify
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - if: github.event.action == 'ming-macos-check'
+        uses: actions/download-artifact@v5
+        with:
+          name: ming-cli-x86_64-apple-darwin
+      - if: github.event.action == 'ming-macos-service-check'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=ming-cli-x86_64-apple-darwin.tar.gz
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -p "$file" -p SHA256SUMS
+          grep -F "  $file" SHA256SUMS | shasum -a 256 -c -
+      - name: Check the packaged Intel TUI and launchd service registration repair
+        run: |
+          set -euo pipefail
+          tar -xzf ming-cli-x86_64-apple-darwin.tar.gz ./ming-cli
+          test "$(./ming-cli --version)" = "ming-cli ${RELEASE_TAG#ming-v}"
+          MING_CLI_BIN="$PWD/ming-cli" python3 ming/cli/test-tui.py >/dev/null 2>&1
+          bash scripts/macos-service-test.sh "$PWD/ming-cli"
   mobile:
     environment: ming-source
     needs: plan
@@ -273,7 +326,7 @@ jobs:
     environment: ming-signing
     permissions:
       contents: write
-    needs: [cli, client]
+    needs: [cli, client, test-macos]
     if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'ming-v')
     env:
       RELEASE_REPO: ca-x/minghub-web
