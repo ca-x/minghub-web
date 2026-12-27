@@ -2,7 +2,7 @@
 
 [中文](PLUGINS.md) · [V1 archive](PLUGINS.v1.md) · [Native schema](public/schemas/plugin-v2.schema.json) · [LocalSend example](public/schemas/plugin-v2.example.json) · [Developer Skill](public/skills/minghub-plugin-v2/SKILL.md)
 
-**Breaking change.** Stop old instances and back up their data, upgrade both hosts and reinstall. V2 neither imports nor deletes V1 packages, launchers, settings or identities. The [V2 catalog](public/plugins-v2.json) requires MingHub 0.3.66+ and Ming 0.1.42+.
+**Breaking change.** Stop old instances and back up their data, upgrade both hosts and reinstall. V2 neither imports nor deletes V1 packages, launchers, settings or identities. V2 requires MingHub 0.3.66+ and Ming 0.1.42+. New plugins may need newer hosts. A manifest example is not a release. Check the [V2 catalog](public/plugins-v2.json) and host support for availability.
 
 ## Who renders a plugin's UI?
 
@@ -17,17 +17,18 @@ For example, enabling LocalSend adds targets such as `Tablet · LocalSend · 10.
 
 ## Native manifest
 
-`plugin.json` requires `schema:2`, `id` (lowercase letter followed by lowercase letters, digits or hyphens, 52 characters maximum), `name`, `version` (three numeric segments), `summary:{zh,en}`, `runtime:"rutis"`, `license:"official"`, `platforms`, `adapter`, `target`, `management`, `execution`, `capabilities`, `settings` and `ui`. Platforms are a nonempty subset of `linux-x64`, `linux-arm64`, `macos-arm64`, `windows-x64`; proxy is Linux only. Use the following combinations and array order, not a mix of permissions from different adapters.
+`plugin.json` requires `schema:2`, `id` (lowercase letter followed by lowercase letters, digits or hyphens, 52 characters maximum), `name`, `version` (three numeric segments), `summary:{zh,en}`, `runtime:"rutis"`, `license:"official"`, `platforms`, `adapter`, `target`, `management`, `execution`, `capabilities`, `settings` and `ui`. Platforms are a nonempty subset of `linux-x64`, `linux-arm64`, `macos-arm64`, `windows-x64`; `proxy` and `terminal-handoff` are Linux only. Use the following combinations and array order, not a mix of permissions from different adapters.
 
 | adapter / example | target / management | execution | capabilities | settings.control / ui.surfaces.settings |
 |---|---|---|---|---|
 | transfer / LocalSend | client / local | host | device.discovery, transfer.send, transfer.receive | transfer / transfer-options |
 | remote-desktop / RainRemote | client / local | host | device.discovery, desktop.control, desktop.host, desktop.share | desktop / desktop-options |
+| terminal-handoff / Neko Terminal | client / local | host | terminal.handoff | none / no settings surface |
 | tailnet / Tailscale | both / server, local, managed | host | tailnet.node, tcp.forward | udpPort / tailnet-node |
 | magic-packet / WOL | server / server | ming-agent | wol.broadcast | udpPort / wake-form |
 | proxy / Rayfish | both / server, local | host | rayfish.rootless, tcp.forward | page / proxy-page |
 
-`settings.schema` and `ui.schema` must be `2`. `ui.icon` names a host asset: `network`, `monitor`, `server`, `layers` or `droplet`. `ui.surfaces` maps placements to fixed components. Reject unknown components, extra fields, mismatched permissions and V1 manifests rather than partially enabling them.
+`settings.schema` and `ui.schema` must be `2`. `ui.icon` names a host asset: `network`, `monitor`, `server`, `layers`, `droplet` or `terminal`. `ui.surfaces` maps placements to fixed components. Reject unknown components, extra fields, mismatched permissions and V1 manifests rather than partially enabling them.
 
 | Placement → component | State and actions |
 |---|---|
@@ -38,6 +39,7 @@ For example, enabling LocalSend adds targets such as `Tablet · LocalSend · 10.
 | settings → tailnet-node | Nodes, UDP port (on reconnect), sign-in, probe, disconnect and logout. Server assigns/revokes; managed view is read-only and receives no Auth Key |
 | settings → wake-form | Server selects an online sender, UDP 7/9 and a unicast MAC. Ming broadcasts only a standard 102-byte packet. Acknowledgment does not mean the target booted |
 | settings → proxy-page | Linux ports, up to 16 TCP forwards, invitation and peers. Only `save/connect/disconnect/join`; no secrets in options |
+| remote → peer-action | Show actions only for eligible peers. RainRemote opens its own window; Neko Terminal uses a separately installed local app. Each action has its own checks |
 
 Transfer requires all four of its placements. A provider with the same capabilities reuses these components. A new interaction requires a schema change, a host renderer, action validation and tests, not plugin-supplied event handlers. The other adapters use their own internal process protocols, not the transfer commands below.
 
@@ -49,6 +51,16 @@ Transfer requires all four of its placements. A provider with the same capabilit
 2. After a pinned mutual TLS probe on virtual TCP 53481, show a target only for the matching online node ID **and** IP, with `control` or `share`. Open via `pluginDesktop {id,op:"open",ticket}`; omit the opaque `ticket` to open settings. No caller-supplied address, key or command. Hide actions on failure, expiry or disable. SSH/RDP remain independent.
 3. Control is opt-in, with a random or fixed key and per-session local consent. Sharing is view-only. Closing the window, locking, disabling or losing the lease ends the session. No key, input or frame relay through the Hub. Hardware decode preference is tier 3 only, with software fallback. Driver and codec support still matter.
 4. On Windows x64, Ming reuses a compatible GStreamer MSVC x86_64 installation in a default location. Otherwise, clicking Install downloads and verifies a private runtime (including H.264 and VC++ libraries) from the [upstream GStreamer wheels](https://pypi.org/project/gstreamer-bundle/1.28.10/). Expect 8.2 MiB, or about 104 MiB if byte ranges are unavailable. No Python, SDK, admin rights or system PATH changes. If needed, check the plugin download proxy and retry or install the [complete MSVC x86_64 runtime](https://gstreamer.freedesktop.org/download/) in the default location. Disabling retains the cache; uninstalling removes only the private copy. The host pins sources and SHA-256 digests; manifests cannot supply download URLs or scripts. `status` never downloads a runtime. `Installing` may include `runtimePercent`; use `cancelInstall` to cancel and include `revision` when repairing an installed instance.
+
+## Neko Terminal: open a local app from a peer
+
+The [Neko Terminal 2.0.0 example](public/schemas/terminal-v2.example.json) uses `id: "neko-terminal"`. The `terminal-handoff` adapter declares only `terminal.handoff` and must list both `linux-x64` and `linux-arm64`. It fixes `ui.icon` to `terminal`, `ui.surfaces` to `{"remote":"peer-action"}` and `settings` to `{"schema":2,"control":"none"}`. There is no settings page or plugin session window.
+
+1. **Set up the local app.** Requires Ming 0.1.44+, MingHub 0.3.68+ and an active Professional or Ultimate plan. Use a system installation of Ming (`/usr/bin/ming` or `/opt/ming/ming`) and a compatible Neko Terminal system package. In Ming → Plugins, install and enable [Neko Terminal 2.0.0](https://github.com/ca-x/minghub-web/releases/tag/plugin-neko-terminal-v2.0.0). Upgrading Ming does not install the plugin. Ming must verify the registered default app and the local virtual network connection. The plugin neither installs the app nor starts a shared service on MingHub or the target.
+2. **Show the action.** MingHub must already have authorized the target device. A peer being online is not enough. Show the action under Remote devices or Peers only if the online peer's identity and virtual IP match a current, short-lived terminal discovery record on the same virtual network.
+3. **After an explicit click**, Ming rechecks authorization, network, target and receiving app before passing a one-time, non-sensitive routing hint to the verified local Neko Terminal app. Disabling the plugin, switching accounts or networks, or discovery expiry invalidates pending actions. Never replay them automatically. A manifest cannot specify commands, addresses or credentials.
+
+**Discovery does not grant session access.** Neko Terminal authenticates and pairs independently. Ming passes no login credentials, pairing keys or terminal content and offers no arbitrary shell execution.
 
 ## Transfer: two boundaries
 

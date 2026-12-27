@@ -166,11 +166,18 @@ openssl rand -hex 24`}</code></pre>
         <p>{text('下载失败？检查插件下载代理后重试。也可在默认目录完整安装','Download failed? Check your plugin download proxy and retry, or use the default location for the complete')} <a href="https://gstreamer.freedesktop.org/download/">GStreamer MSVC x86_64 Runtime ↗</a>{text('，无需开发包。',' (no SDK required).')}</p>
         <p>{text('「远程」没有水滴？请确认对方已解锁并允许请求，且虚拟网络内 TCP 53481 双向可达。探测成功后才显示入口，无需映射公网端口。','No drop icon under Remote? Check that the other desktop is unlocked, requests are enabled and TCP 53481 works both ways on the virtual network. The icon appears only after a successful probe. Do not forward the port to the internet.')}</p>
       </details>
+      <details id="neko-terminal">
+        <summary>{text('Linux 上从鸣台打开小橘终端需要什么？','What do I need to open Neko Terminal from Ming on Linux?')}</summary>
+        <p class="links">{text('需要鸣台 0.1.44+、鸣枢 0.3.68+ 和有效的专业版或旗舰版。在鸣台「插件」中安装并启用','Requires Ming 0.1.44+, MingHub 0.3.68+ and an active Professional or Ultimate plan. In Ming → Plugins, install and enable ')}<a href="https://github.com/ca-x/minghub-web/releases/tag/plugin-neko-terminal-v2.0.0">{text('小橘终端 2.0.0','Neko Terminal 2.0.0')}</a>{text('。升级不会自动安装。','. Upgrading Ming does not install the plugin.')}</p>
+        <p><strong>{text('本机','Local computer')}</strong> · {text('插件仅支持 Linux x64 / arm64。请使用系统安装的鸣台（/usr/bin/ming 或 /opt/ming/ming），另装兼容的小橘终端系统包。便携版鸣台无法完成交接。','Linux x64 and arm64 only. Use a system installation of Ming (/usr/bin/ming or /opt/ming/ming) and install a compatible Neko Terminal system package separately. Portable Ming cannot complete the handoff.')}</p>
+        <p><strong>{text('目标设备','Target device')}</strong> · {text('目标需已获鸣枢授权，并在同一虚拟网络中在线。临时终端发现记录仍有效时，鸣台才会在「远程」显示入口。','MingHub must have authorized the device. It must be online on the same virtual network. The action appears in Remote only while the temporary terminal discovery record is valid.')}</p>
+        <p>{text('点击入口只会打开本机应用。请在小橘终端里独立完成身份验证和配对。插件不提供共享服务，也不能执行任意 Shell 命令。','The action only opens the local app. Authenticate and pair separately in Neko Terminal. The plugin does not start a shared service or run arbitrary shell commands.')}</p>
+      </details>
       <details id="plugin-v2">
         <summary>{text('开发插件：如何接入鸣台的界面？','Plugin development: how does a plugin integrate with Ming?')}</summary>
         <p>{text('V2 开发规范与 V1 不兼容。官方插件声明设置、设备列表、收件确认和进度，由客户端渲染。社区插件限 HTTPS 快捷入口。LocalSend 直接接入「发送文件」；RainRemote 经同网探测显示水滴，独立窗口处理远程会话。','V2 is a breaking change. Ming renders the settings, device list, incoming offers and progress declared by official plugins. Community extensions are HTTPS shortcuts only. LocalSend appears in the file picker. RainRemote adds a droplet for compatible peers and opens a separate session window.')}</p>
         <p><a href={`${repo}/blob/main/${en ? 'PLUGINS.en.md' : 'PLUGINS.md'}`}>{text('V2 接口规范','V2 specification')} ↗</a> · <a href={`${base}schemas/plugin-v2.schema.json`}>JSON Schema</a> · <a href={`${base}schemas/plugin-v2.example.json`}>{text('示例清单','Manifest example')}</a></p>
-        <p><a href={`${base}plugins-v2.json`}>{text('官方插件目录','Official catalog')}</a> · <a href={`${base}schemas/desktop-v2.example.json`}>{text('独立窗口示例','Native window example')}</a></p>
+        <p><a href={`${base}plugins-v2.json`}>{text('官方插件目录','Official catalog')}</a> · <a href={`${base}schemas/desktop-v2.example.json`}>{text('独立窗口示例','Native window example')}</a> · <a href={`${base}schemas/terminal-v2.example.json`}>{text('小橘终端入口示例','Neko Terminal example')}</a></p>
         <a href={`${base}skills/minghub-plugin-v2/SKILL.md`} download="SKILL.md">{text('下载开发 Skill','Download developer Skill')} ↓</a>
       </details>
       <details id="plugins">

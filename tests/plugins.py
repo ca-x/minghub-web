@@ -92,8 +92,37 @@ ui = desktop['ui']
 v2('plugin', desktop, dict(desktop,management=['server']),dict(desktop,ui=example['ui']),
    dict(desktop,capabilities=['desktop.control']),dict(desktop,ui=dict(ui,surfaces=dict(ui['surfaces'],session='webview'))),
    dict(desktop,settings=dict(desktop['settings'],key='secret')))
+print('Desktop V2: no webview, secret-bearing settings or partial permission sets')
+
+# Neko is a local peer action, not a configurable shell or a desktop provider.
+terminal = read('schemas/terminal-v2.example.json')
+assert terminal['id'] == 'neko-terminal' and terminal['version'] == '2.0.0'
+assert '小橘终端' in terminal['summary']['zh']
+ui = terminal['ui']
+v2('plugin', terminal,
+   dict(terminal, id='other'), dict(terminal, name='Other'),
+   dict(terminal, target='server'), dict(terminal, management=['local', 'managed']),
+   dict(terminal, execution='ming-agent'), dict(terminal, platforms=['linux-x64']),
+   dict(terminal, platforms=['linux-x64', 'windows-x64']), dict(terminal, platforms=['linux-x64', 'macos-arm64']),
+   dict(terminal, capabilities=['terminal.handoff', 'device.discovery']),
+   dict(terminal, settings=desktop['settings']), dict(terminal, settings=dict(terminal['settings'], command='run')),
+   dict(terminal, ui=dict(ui, icon='droplet')), dict(terminal, ui=dict(ui, surfaces={})),
+   dict(terminal, ui=dict(ui, surfaces=dict(ui['surfaces'], settings='desktop-options'))),
+   dict(terminal, ui=dict(ui, surfaces=dict(ui['surfaces'], session='native-window'))),
+   dict(desktop, id=terminal['id']), dict(desktop, ui=dict(desktop['ui'], icon='terminal')))
+
+# Exercise the mixed catalog before listing, without writing a feed or pinning release copy.
+if terminal['id'] in by_id:
+    assert by_id[terminal['id']] == terminal
+else:
+    v2('plugins', dict(catalog, plugins=[*catalog['plugins'], terminal]))
+
 for doc in [public/'skills/minghub-plugin-v2/SKILL.md', public.parent/'PLUGINS.md', public.parent/'PLUGINS.en.md']:
     body = doc.read_text()
-    for concept in ('remote-desktop','native-window','peer-action','ticket','15','53481','GStreamer','runtimePercent','cancelInstall','SHA-256'):
+    for concept in ('remote-desktop','native-window','peer-action','ticket','15','53481','GStreamer','runtimePercent','cancelInstall','SHA-256',
+                    'neko-terminal','terminal-handoff','terminal.handoff','terminal-v2.example.json','"control":"none"'):
         assert concept in body, (doc, concept)
-print('Desktop V2: no webview, secret-bearing settings or partial permission sets; developer guidance present')
+page = (public.parent/'src/pages/[...lang].astro').read_text()
+for concept in ('小橘终端', 'Neko Terminal', 'schemas/terminal-v2.example.json'):
+    assert concept in page, concept
+print('Neko Terminal V2: Linux-only peer action, catalog compatibility and bilingual guidance verified')

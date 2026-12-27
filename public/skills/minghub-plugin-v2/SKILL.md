@@ -1,6 +1,6 @@
 ---
 name: minghub-plugin-v2
-description: Use when a developer asks about MingHub 鸣枢 or Ming 鸣台 V2 plugins, plugin.json, native transfer providers, launcher distribution, UI surfaces, LocalSend events, RainRemote remote desktop, authorization, or stale plugin settings.
+description: Use when a developer asks about MingHub 鸣枢 or Ming 鸣台 V2 plugins, plugin.json, native transfer providers, launcher distribution, UI surfaces, LocalSend events, RainRemote remote desktop, Neko Terminal 小橘终端 handoff, authorization, or stale plugin settings.
 ---
 
 # 鸣枢 / 鸣台插件 V2 速查
@@ -14,7 +14,7 @@ V2 only。插件提供能力和状态，宿主管理界面入口、授权、进�
 
 `plugin.json` 必填 `schema:2,id,name,version,summary:{zh,en},platforms,runtime:"rutis",license:"official",adapter,target,execution,management,capabilities,settings,ui`。本机传输为 `transfer/client/host/["local"]`；能力依次为 `device.discovery,transfer.send,transfer.receive`。`settings` 为 `{schema:2,control:"transfer",label:[中,英],hint:[中,英]}`。可执行文件的 `--manifest`、`--settings` 仅向 stdout 输出相应 JSON，不启动网络。
 
-`ui.schema=2`，`icon` 用宿主 `network/monitor/server/layers/droplet`；`ui.surfaces` 绑定 `settings:transfer-options,targets:device-list,inbox:receive-card,progress:transfer-status`。组件定义动作，不允许注入 JS、URL、路径或自造组件。
+`ui.schema=2`，`icon` 用宿主 `network/monitor/server/layers/droplet/terminal`；传输插件的 `ui.surfaces` 绑定 `settings:transfer-options,targets:device-list,inbox:receive-card,progress:transfer-status`。组件定义动作，不允许注入 JS、URL、路径或自造组件。
 
 ## 远程设备能直接加按钮吗？
 
@@ -23,6 +23,14 @@ V2 only。插件提供能力和状态，宿主管理界面入口、授权、进�
 - 双端 tier 2/3；`sync` 仅送本机隧道 IPv4。Hub 校验同网络归属与在线状态，临时证书目录最长 15 秒。必须再经虚拟 TCP 53481 双向 TLS 探测，节点 ID、IP、控制或共享能力一致才显示；只传 `ticket` 打开，不传地址、密钥或命令。
 - 控制需随机/固定密钥和逐次确认；共享只读。测旧票据、错 IP、锁屏、禁用和租约失效，预期拒绝操作并撤下入口。不要自动重连控制会话。仅 tier 3 可优先硬解，验证实际解码器与软件回退。
 - Windows x64：宿主优先复用兼容的 GStreamer MSVC x86_64，否则用户点安装才下载私有运行库，来源和 SHA-256 由宿主固定。不要让清单提供 URL、脚本或 DLL。测试 `status` 零下载、`runtimePercent`、`cancelInstall` 清理、损坏拒绝、带 `revision` 修复、禁用保留与卸载清理。
+
+## 小橘终端是否也要声明独立窗口？
+
+不需要。[Neko Terminal 2.0.0 清单示例](https://ca-x.github.io/minghub-web/schemas/terminal-v2.example.json) 的 `id` 是 `neko-terminal`，仅限 Linux x64 / arm64。`terminal-handoff/client/host/["local"]`，`capabilities` 仅 `["terminal.handoff"]`，`settings` 为 `{"schema":2,"control":"none"}`。`ui.icon` 为 `terminal`，`ui.surfaces` 仅 `{"remote":"peer-action"}`。示例不表示已上架，核对官方目录与宿主支持。
+
+- 用户另装并注册 Linux 版小橘终端。鸣台验证本机应用与隧道；鸣枢和目标需已有设备授权。同网在线节点的身份、虚拟 IP 与有效的临时终端发现记录一致，才在「远程设备」或「对等节点」显示入口。
+- 用户点击后，交接前再验证，只向本机应用提供一次路由提示。小橘终端独立认证和配对。不是共享服务或任意 Shell；不要传命令、登录凭证、配对密钥或终端内容。
+- 测试未注册或被替换的应用、过期记录、目标变化、切网、退出账号和禁用：拒绝旧操作，不自动重放。发现和打开应用都不代表已获会话权限。
 
 ## 例：本机收到请求
 

@@ -2,7 +2,7 @@
 
 [English](PLUGINS.en.md) · [V1 历史文档](PLUGINS.v1.md) · [原生清单](public/schemas/plugin-v2.schema.json) · [LocalSend 示例](public/schemas/plugin-v2.example.json) · [开发 Skill](public/skills/minghub-plugin-v2/SKILL.md)
 
-**V2 是不兼容升级。** 先停用旧实例、备份，再升级两端并重新安装。V2 不读取 V1 包、配置、快捷方式或目录，也不会替你删除旧数据。[V2 目录](public/plugins-v2.json) 对应鸣枢 0.3.66+ 和鸣台 0.1.42+。
+**V2 是不兼容升级。** 先停用旧实例、备份，再升级两端并重新安装。V2 不读取 V1 包、配置、快捷方式或目录，也不会替你删除旧数据。V2 要求鸣枢 0.3.66+ 和鸣台 0.1.42+，新增插件可能需要更新的宿主。清单示例不代表已上架，能否安装以 [V2 目录](public/plugins-v2.json) 和宿主支持为准。
 
 ## 插件有界面，谁来画？
 
@@ -17,17 +17,18 @@
 
 ## 原生清单与权限
 
-`plugin.json` 必填：`schema:2`、`id`（小写字母开头，后接小写字母、数字或连字符，最长 52）、`name`、`version`（三段数字）、`summary:{zh,en}`、`runtime:"rutis"`、`license:"official"`、`platforms`、`adapter`、`target`、`management`、`execution`、`capabilities`、`settings` 和 `ui`。平台为 `linux-x64`、`linux-arm64`、`macos-arm64`、`windows-x64` 的非空子集；proxy 仅 Linux。以下是允许的组合，数组按表内顺序写，不能拼接多个适配器的权限。
+`plugin.json` 必填：`schema:2`、`id`（小写字母开头，后接小写字母、数字或连字符，最长 52）、`name`、`version`（三段数字）、`summary:{zh,en}`、`runtime:"rutis"`、`license:"official"`、`platforms`、`adapter`、`target`、`management`、`execution`、`capabilities`、`settings` 和 `ui`。平台为 `linux-x64`、`linux-arm64`、`macos-arm64`、`windows-x64` 的非空子集；`proxy` 和 `terminal-handoff` 仅限 Linux。以下是允许的组合，数组按表内顺序写，不能拼接多个适配器的权限。
 
 | adapter / 实例 | target / management | execution | capabilities | settings.control / ui.surfaces.settings |
 |---|---|---|---|---|
 | transfer / LocalSend | client / local | host | device.discovery, transfer.send, transfer.receive | transfer / transfer-options |
 | remote-desktop / RainRemote | client / local | host | device.discovery, desktop.control, desktop.host, desktop.share | desktop / desktop-options |
+| terminal-handoff / 小橘终端 | client / local | host | terminal.handoff | none / 无设置入口 |
 | tailnet / Tailscale | both / server, local, managed | host | tailnet.node, tcp.forward | udpPort / tailnet-node |
 | magic-packet / WOL | server / server | ming-agent | wol.broadcast | udpPort / wake-form |
 | proxy / Rayfish | both / server, local | host | rayfish.rootless, tcp.forward | page / proxy-page |
 
-`settings.schema` 和 `ui.schema` 均为 `2`。`ui.icon` 只取宿主资源 `network`、`monitor`、`server`、`layers`、`droplet`。`ui.surfaces` 是位置到组件的**固定绑定**。未知组件、额外字段、错配的权限和 V1 清单均应拒绝，而不是部分启用。
+`settings.schema` 和 `ui.schema` 均为 `2`。`ui.icon` 只取宿主资源 `network`、`monitor`、`server`、`layers`、`droplet`、`terminal`。`ui.surfaces` 是位置到组件的**固定绑定**。未知组件、额外字段、错配的权限和 V1 清单均应拒绝，而不是部分启用。
 
 | 位置 → 宿主组件 | 数据及交互边界 |
 |---|---|
@@ -38,6 +39,7 @@
 | settings → tailnet-node | 节点、UDP 端口（重连生效）、登录、探测、断开、注销；服务端可分配/撤回，桌面托管只读，不下发 Auth Key |
 | settings → wake-form | 仅服务端选择在线鸣台、UDP 7/9 和单播 MAC。鸣台仅广播标准 102 字节包；回执不是开机证明 |
 | settings → proxy-page | Linux 本机端口、最多 16 条 TCP 转发、邀请码和同伴状态；仅 `save/connect/disconnect/join`。口令不存配置 |
+| remote → peer-action | 只对符合条件的节点显示操作。RainRemote 打开自己的窗口，小橘终端交给另装的本机应用；两者独立校验 |
 
 transfer 必须同时声明表中前四个位置。另一款相同能力的插件可以复用整组组件；新交互需先扩充 Schema、宿主渲染器、动作校验和测试，不能由插件自行下发事件处理代码。其他适配器使用各自的进程协议，不适用 transfer 的命令。
 
@@ -49,6 +51,16 @@ transfer 必须同时声明表中前四个位置。另一款相同能力的插�
 2. 虚拟网络 TCP 53481 双向 TLS 证书探测通过后，只给在线且 ID **和** IP 均匹配、支持 `control` 或 `share` 的节点显示入口。`pluginDesktop {id,op:"open",ticket}` 使用临时票据，省略 `ticket` 打开设置。不能提交目标地址、密钥或命令。探测失败、过期或停用后撤下入口，不影响 SSH/RDP。
 3. 控制默认关闭，需随机或固定密钥及本机逐次确认。主动共享始终只读。关窗、锁屏、禁用或失去租约结束会话。密钥、输入和画面不经 Hub。仅旗舰版可优先硬解，失败回退软件。硬解还取决于驱动与编解码器。
 4. Windows x64 上，鸣台先复用默认目录中兼容的 GStreamer MSVC x86_64 运行库。缺少时，点击「安装」才会从 [GStreamer 官方 PyPI 包](https://pypi.org/project/gstreamer-bundle/1.28.10/) 下载并校验所需组件（含 H.264 与 VC++ 运行库），仅供此插件使用。通常下载 8.2 MiB，代理不支持分段时约 104 MiB。无需安装 Python 或 SDK，不需要管理员权限，不修改系统 PATH。可取消、重试；失败时检查插件下载代理，或将 [MSVC x86_64 完整运行库](https://gstreamer.freedesktop.org/download/) 安装到默认目录。禁用保留缓存，卸载删除私有副本，不动系统安装。依赖来源和 SHA-256 由宿主固定，清单不能提供下载地址或脚本。`status` 不触发下载；`Installing` 时可返回 `runtimePercent`，`cancelInstall` 取消，已安装实例修复须带 `revision`。
+
+## 小橘终端：从节点打开本机应用
+
+[Neko Terminal 2.0.0 清单示例](public/schemas/terminal-v2.example.json) 的 `id` 为 `neko-terminal`。`terminal-handoff` 仅声明 `terminal.handoff`，平台必须同时列出 `linux-x64` 和 `linux-arm64`。`ui.icon` 固定为 `terminal`，`ui.surfaces` 只有 `{"remote":"peer-action"}`。`settings` 固定为 `{"schema":2,"control":"none"}`，没有设置页或插件会话窗口。
+
+1. **本机准备。** 需要鸣台 0.1.44+、鸣枢 0.3.68+ 和有效的专业版或旗舰版。请使用系统安装的鸣台（`/usr/bin/ming` 或 `/opt/ming/ming`），另装兼容的小橘终端系统包，在鸣台「插件」安装并启用[小橘终端 2.0.0](https://github.com/ca-x/minghub-web/releases/tag/plugin-neko-terminal-v2.0.0)。升级不会自动安装。鸣台须验证系统注册的默认应用和本机虚拟网络连接。插件不代装应用，也不在鸣枢或目标设备上开启共享服务。
+2. **显示入口。** 鸣枢须已授权目标设备，并能在同一虚拟网络中临时发现它的终端。仅设备在线还不够：只有节点身份和虚拟 IP 都与未过期的发现记录匹配，才在鸣台「远程设备」或「对等节点」显示入口。
+3. **用户点击后**，鸣台在交接前再次核对授权、网络、目标和接收应用，只向经验证的本机小橘终端传递一次非敏感的路由提示。禁用、切换账号或网络、记录过期时，旧操作失效，不自动重试。清单不能指定命令、地址或凭证。
+
+**发现不等于授权访问会话。** 小橘终端独立完成身份验证和配对。鸣台不传递登录凭证、配对密钥或终端内容，也不提供任意 Shell 执行能力。
 
 ## 传输协议：两条边界
 

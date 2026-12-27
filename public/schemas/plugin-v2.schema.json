@@ -11,17 +11,29 @@
     "name":{"allOf":[{"$ref":"#/$defs/text"},{"maxLength":80}]},
     "summary":{"type":"object","additionalProperties":false,"required":["zh","en"],"properties":{"zh":{"$ref":"#/$defs/text"},"en":{"$ref":"#/$defs/text"}}},
     "platforms":{"type":"array","uniqueItems":true,"minItems":1,"items":{"enum":["linux-x64","linux-arm64","macos-arm64","windows-x64"]}},
-    "adapter":{"enum":["tailnet","magic-packet","proxy","transfer","remote-desktop"]},
+    "adapter":{"enum":["tailnet","magic-packet","proxy","transfer","remote-desktop","terminal-handoff"]},
     "target":{},"management":{},"execution":{},"capabilities":{},"settings":{},
     "ui":{"type":"object","additionalProperties":false,"required":["schema","icon","surfaces"],"properties":{
-      "schema":{"const":2},"icon":{"enum":["layers","network","server","monitor","droplet"]},"surfaces":{"type":"object"}
+      "schema":{"const":2},"icon":{"enum":["layers","network","server","monitor","droplet","terminal"]},"surfaces":{"type":"object"}
     }}
   },
   "$defs":{
     "text":{"type":"string","minLength":1,"maxLength":320,"pattern":"^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]).*\\S"},
     "label":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/text"}}
   },
+  "if":{"properties":{"adapter":{"const":"terminal-handoff"}}},
+  "else":{"properties":{
+    "id":{"not":{"const":"neko-terminal"}},
+    "ui":{"properties":{"icon":{"not":{"const":"terminal"}}}}
+  }},
   "oneOf":[
+    {"properties":{
+      "adapter":{"const":"terminal-handoff"},"id":{"const":"neko-terminal"},"name":{"const":"Neko Terminal"},
+      "target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
+      "platforms":{"minItems":2,"items":{"enum":["linux-x64","linux-arm64"]}},"capabilities":{"const":["terminal.handoff"]},
+      "settings":{"const":{"schema":2,"control":"none"}},
+      "ui":{"const":{"schema":2,"icon":"terminal","surfaces":{"remote":"peer-action"}}}
+    }},
     {"properties":{
       "adapter":{"const":"remote-desktop"},"target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
       "capabilities":{"const":["device.discovery","desktop.control","desktop.host","desktop.share"]},
