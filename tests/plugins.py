@@ -119,10 +119,23 @@ else:
 
 for doc in [public/'skills/minghub-plugin-v2/SKILL.md', public.parent/'PLUGINS.md', public.parent/'PLUGINS.en.md']:
     body = doc.read_text()
-    for concept in ('remote-desktop','native-window','peer-action','ticket','15','53481','GStreamer','runtimePercent','cancelInstall','SHA-256',
+    for concept in ('remote-desktop','native-window','peer-action','ticket','ttlMs','RTT','15','53481','GStreamer','runtimePercent','cancelInstall','SHA-256',
                     'neko-terminal','terminal-handoff','terminal.handoff','terminal-v2.example.json','"control":"none"'):
         assert concept in body, (doc, concept)
 page = (public.parent/'src/pages/[...lang].astro').read_text()
+guides = ('ming-agent', 'rainremote')
+for anchor in guides:
+    assert f'href="#{anchor}"' in page and f'<details id="{anchor}">' in page
+for doc in ('README.md', 'README.en.md'):
+    body = (public.parent / doc).read_text()
+    assert all(f'#{anchor})' in body for anchor in guides), doc
+    assert 'MINGHUB_PUBLIC_URL' in body and 'RainRemote ' + desktop['version'] in body, doc
+for concept in ('RainRemote ' + desktop['version'], 'plugin-rainremote-v' + desktop['version'], 'TCP 53481',
+                'Ming Agent', 'MINGHUB_PUBLIC_URL', '4001', '@all ip',
+                'MINGHUB_AI_BASE_URL', 'MINGHUB_AI_MODEL', 'MINGHUB_AI_API_KEY',
+                'MING_AI_BASE_URL', 'MING_AI_MODEL', 'MING_AI_API_KEY'):
+    assert concept in page, concept
+print('Ming Agent and RainRemote V2: setup guide links and release versions verified')
 for concept in ('小橘终端', 'Neko Terminal', 'schemas/terminal-v2.example.json',
                 'Linux 绿色版', 'Portable Linux', 'ming://', 'neoko-terminal://', 'SHA-256',
                 '0.1.46+', 'plugin-neko-terminal-v2.0.1',

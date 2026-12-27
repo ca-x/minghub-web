@@ -54,6 +54,8 @@ details {border-top:1px solid var(--edge);padding:12px 0}
 summary {display:flex;justify-content:space-between}
 summary::after {content:'+';color:var(--teal)}
 details[open] summary::after {content:'−'}
+#deploy details ol {list-style:decimal;padding-inline-start:1.5em;max-width:68ch}
+#deploy details ol + p {margin-top:16px}
 .links {column-gap:32px}
 pre {padding:20px;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:auto;font-size:14px;margin:12px 0}
 li {margin-top:16px;max-width:none;overflow-wrap:anywhere}

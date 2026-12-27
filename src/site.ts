@@ -7,6 +7,18 @@ theme.onchange = () => {
 }
 const language = document.querySelector<HTMLAnchorElement>('#language')!
 language.onclick = () => { language.hash = location.hash }
+
+// A fragment on <details> scrolls to its summary but does not expand it.
+function openGuide(hash: string) {
+  const guide = document.getElementById(hash.slice(1))
+  if (guide instanceof HTMLDetailsElement) guide.open = true
+}
+openGuide(location.hash)
+window.addEventListener('hashchange', () => openGuide(location.hash))
+document.querySelectorAll<HTMLAnchorElement>('#plans a[href^="#"]').forEach(link => {
+  link.onclick = () => openGuide(link.hash)
+})
+
 const buttons = document.querySelectorAll('.switch button')
 buttons.forEach(button => button.addEventListener('click', () => {
   buttons.forEach(item => {

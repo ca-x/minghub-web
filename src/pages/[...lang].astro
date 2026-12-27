@@ -121,6 +121,10 @@ openssl rand -hex 24`
         </article>)}
       </div>
       <p>{text('社区插件不限套餐。Wake-on-LAN、Tailscale 和 Rayfish 等官方插件需要有效的专业版或旗舰版。','Community plugins are available on every plan. Official plugins such as Wake-on-LAN, Tailscale and Rayfish require an active Professional or Ultimate plan.')}</p>
+      <div class="links flex flex-wrap">
+        <a href="#ming-agent">{text('Ming Agent · 借用模型和共享任务','Ming Agent · Share models and tasks')} ↓</a>
+        <a href="#rainremote">{text('RainRemote · 远程桌面','RainRemote · Remote desktop')} ↓</a>
+      </div>
       <small>{text('人民币计价，实际金额以结算页为准。在鸣枢「关于 → 升级授权」购买或导入 .vk 文件。在线授权绑定一台实例。','Prices are in CNY. Confirm the amount at checkout. Open About → Upgrade license to buy or import a .vk file. Each online license covers one instance.')}</small>
     </section>
     <section id="sdk">
@@ -158,13 +162,35 @@ openssl rand -hex 24`}</code></pre>
         <p>{text(`ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。在线设置 MINGHUB_IMAGE=${image}，离线设置 MINGHUB_IMAGE=minghub:local。`,`For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password. Set MINGHUB_IMAGE=${image} online or MINGHUB_IMAGE=minghub:local offline.`)}</p>
         <pre><code>docker compose -f compose.yaml -f compose.relay.yaml up -d</code></pre>
       </details>
+      <details id="ming-agent">
+        <summary>{text('怎样让几台电脑共用一个 AI 模型？','How can several computers use one AI model?')}</summary>
+        <p>{text('先升级鸣枢至 0.3.71，再升级鸣台至 0.1.48。Ming Agent 已内置，默认关闭，需要专业版或旗舰版及授权项 4001。升级软件不会改变旧授权。','Update MingHub to 0.3.71, then Ming to 0.1.48. Ming Agent is built in and off by default. It requires Professional or Ultimate with entitlement 4001. Software updates do not change an existing license.')}</p>
+        <ol>
+          <li>{text('为鸣枢设置 HTTPS 地址 MINGHUB_PUBLIC_URL。要提供 AI 问答，在服务端设置 MINGHUB_AI_BASE_URL、MINGHUB_AI_MODEL 和 MINGHUB_AI_API_KEY 后重启。客户端使用短期令牌，不需要填写密钥。','Set MINGHUB_PUBLIC_URL to the HTTPS address of your hub. For AI chat, set MINGHUB_AI_BASE_URL, MINGHUB_AI_MODEL and MINGHUB_AI_API_KEY on the server and restart. Clients use short-lived tokens, not your API key.')}</li>
+          <li>{text('管理员或工作区所有者在「个人设置」开启 Ming Agent。每台鸣台用同一地址登录并连接网络，再到「设置 → 账号」允许本次会话与鸣枢交互。','An administrator or workspace owner enables Ming Agent in personal settings. On each client, sign in at the same address, connect to the network and allow interaction in Settings → Account for this session.')}</li>
+          <li>{text('在 Web 的 Ming Agent 里选好网络，输入','Select the network in the Ming Agent web view and enter ')}<code>@all ip</code>{text('。只显示已授权设备的虚拟 IP，不消耗模型额度。',' to see the virtual IPs of consenting devices. This does not call a model.')}</li>
+        </ol>
+        <p><strong>{text('借用另一台电脑的模型','Borrow a computer’s model')}</strong> · {text('只在提供模型的电脑上设置 MING_AI_BASE_URL、MING_AI_MODEL 和 MING_AI_API_KEY。重启鸣台，在「共享给设备」中授权同账号、同网的另一台电脑。提问和选中的历史会发送给供模方及其上游，使用供模方的额度。','Set MING_AI_BASE_URL, MING_AI_MODEL and MING_AI_API_KEY only on the computer providing the model. Restart Ming and use Share with a device to authorize another computer on the same account and network. Prompts and selected history go to the supplying device and its provider, using its quota.')}</p>
+        <p>{text('共享任务、投递附件和远程桌面分别授权。只共享当前任务和选定附件，每件最多 1 MiB，合计最多 4 MiB、16 件。','Task access, attachments and remote desktop require separate permission. Only the current task and selected attachments are shared (1 MiB each, 4 MiB and 16 files total).')}</p>
+      </details>
+      <details id="rainremote">
+        <summary>{text('怎样用 RainRemote 远程控制或共享屏幕？','How do I control a desktop or share my screen with RainRemote?')}</summary>
+        <p>{text('需要专业版或旗舰版。先升级鸣枢至 0.3.71+，再将双方鸣台升级至 0.1.48+。只在两台电脑的「插件管理」中安装或更新并启用 RainRemote 2.1.0，无需开启 Ming Agent。','Requires Professional or Ultimate. Update MingHub to 0.3.71+ and both desktops to Ming 0.1.48+. In Plugin management on each desktop, install or update RainRemote 2.1.0 and enable it. No server plugin or Ming Agent required.')}</p>
+        <p><strong>{text('已装过 2.0.1？','Already on 2.0.1?')}</strong> {text('升级鸣台不会自动更新插件。若看到「安装」，请再点一次。之前禁用的插件仍需手动启用。','Updating Ming does not replace the plugin automatically. If you see Install, click it again. If you previously disabled the plugin, enable it manually.')}</p>
+        <ol>
+          <li>{text('两端通过 HTTPS 登录同一鸣枢，加入同一虚拟网络。仅允许虚拟网络内 TCP 53481 双向访问，不要映射到公网。','Sign in to the same HTTPS hub and join the same virtual network. Allow TCP 53481 both ways within that network only. Do not forward it to the internet.')}</li>
+          <li>{text('被控端解锁桌面，在插件窗口允许别人请求控制，通过可信渠道分享一次性密钥。控制端在「远程」点击对方的水滴，输入密钥并请求控制。探测成功后入口最多保留 12 秒，持续探测可刷新。请求失败或过期请重新选择设备。','On the host, unlock the desktop, allow control requests and share a one-time key through a trusted channel. On the other computer, click the droplet under Remote, enter the key and request control. Each successful probe refreshes the ticket for up to 12 seconds. Reselect the device after a failure or expiry.')}</li>
+          <li>{text('被控端每次都要核对设备和地址，选择允许本次控制或仅观看。主动共享屏幕始终只读。锁屏或失去授权会结束会话，恢复后不会自动重连。','The host must check the device and address each time and choose control or view only. Offering your screen is always view-only. Locking the desktop or losing authorization ends the session. It never reconnects automatically.')}</li>
+        </ol>
+        <p><strong>{text('连接状态','Connection status')}</strong> · {text('双端新版显示双向心跳和实测 RTT。连续 5 秒收不到心跳，或已发出的心跳 5 秒未获确认，会断开并释放按键。画面静止不影响连接。旧版仅支持基础心跳。','New peers show two-way heartbeats and measured RTT. Five seconds without an incoming heartbeat or a heartbeat left unacknowledged for five seconds ends the session and releases held keys. A static screen is fine. Older peers use basic heartbeats only.')}</p>
+        <p class="links"><strong>{text('桌面环境','Desktop requirements')}</strong> · {text('需要 OpenGL 和 GStreamer 1.20+。Windows x64 安装时自动检查运行库；Linux x64/ARM64 需 systemd-logind，使用 X11/XTest 或 Wayland Portal 与 PipeWire；macOS Apple Silicon 需授权屏幕录制和辅助功能。','Requires OpenGL and GStreamer 1.20+. On Windows x64 the installer checks the runtime. Linux x64/ARM64 requires systemd-logind and X11/XTest or Wayland portals with PipeWire. On Apple Silicon Macs, grant Screen Recording and Accessibility access. ')}<a href={`${repo}/releases/tag/plugin-rainremote-v2.1.0`}>{text('安装说明','Setup instructions')} ↗</a></p>
+      </details>
       <details id="windows-plugins">
         <summary>{text('Windows 上怎样使用 LocalSend 和 RainRemote？','How do I use LocalSend and RainRemote on Windows?')}</summary>
-        <p>{text('使用 Windows x64、鸣台 0.1.42+ 和鸣枢 0.3.66+。专业版和旗舰版可在鸣台「插件管理」安装并启用这两款插件，不要直接双击插件 EXE。','Use Windows x64, Ming 0.1.42+ and MingHub 0.3.66+. On Professional or Ultimate, install and enable the plugins in Ming → Plugin management. Do not launch the plugin EXEs directly.')}</p>
+        <p>{text('在 Windows x64 上使用这两款插件，请先升级鸣枢至 0.3.71+、鸣台至 0.1.48+。专业版和旗舰版可在鸣台「插件管理」安装并启用，不要直接双击插件 EXE。','To use both plugins on Windows x64, first update MingHub to 0.3.71+ and Ming to 0.1.48+. On Professional or Ultimate, install and enable the plugins in Ming → Plugin management. Do not launch the plugin EXEs directly.')}</p>
         <p><strong>LocalSend</strong> · {text('无需另装 LocalSend。发送时选择带 LocalSend 图标的设备。接收文件沿用鸣台目录，自动接收默认关闭。','No separate LocalSend app is required. Choose a device with the LocalSend icon when sending. Incoming files use your Ming save folder. Auto-accept is off by default.')}</p>
         <p><strong>RainRemote</strong> · {text('点击安装后，鸣台会复用兼容的 GStreamer，缺少时自动下载并校验专用运行库（通常 8.2 MiB）。无需管理员权限，不修改系统 PATH。两端通过 HTTPS 登录同一鸣枢，加入同一虚拟网络并启用插件。','Click Install. Ming reuses compatible GStreamer libraries or automatically downloads and verifies a private runtime (normally 8.2 MiB). No admin rights or system PATH changes. Both peers must use the same HTTPS MingHub, join the same virtual network and enable the plugin.')}</p>
         <p>{text('下载失败？检查插件下载代理后重试。也可在默认目录完整安装','Download failed? Check your plugin download proxy and retry, or use the default location for the complete')} <a href="https://gstreamer.freedesktop.org/download/">GStreamer MSVC x86_64 Runtime ↗</a>{text('，无需开发包。',' (no SDK required).')}</p>
-        <p>{text('「远程」没有水滴？请确认对方已解锁并允许请求，且虚拟网络内 TCP 53481 双向可达。探测成功后才显示入口，无需映射公网端口。','No drop icon under Remote? Check that the other desktop is unlocked, requests are enabled and TCP 53481 works both ways on the virtual network. The icon appears only after a successful probe. Do not forward the port to the internet.')}</p>
       </details>
       <details id="neko-terminal">
         <summary>{text('Linux 上从鸣台打开小橘终端需要什么？','What do I need to open Neko Terminal from Ming on Linux?')}</summary>

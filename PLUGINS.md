@@ -52,6 +52,8 @@ transfer 必须同时声明表中前四个位置。另一款相同能力的插�
 3. 控制默认关闭，需随机或固定密钥及本机逐次确认。主动共享始终只读。关窗、锁屏、禁用或失去租约结束会话。密钥、输入和画面不经 Hub。仅旗舰版可优先硬解，失败回退软件。硬解还取决于驱动与编解码器。
 4. Windows x64 上，鸣台先复用默认目录中兼容的 GStreamer MSVC x86_64 运行库。缺少时，点击「安装」才会从 [GStreamer 官方 PyPI 包](https://pypi.org/project/gstreamer-bundle/1.28.10/) 下载并校验所需组件（含 H.264 与 VC++ 运行库），仅供此插件使用。通常下载 8.2 MiB，代理不支持分段时约 104 MiB。无需安装 Python 或 SDK，不需要管理员权限，不修改系统 PATH。可取消、重试；失败时检查插件下载代理，或将 [MSVC x86_64 完整运行库](https://gstreamer.freedesktop.org/download/) 安装到默认目录。禁用保留缓存，卸载删除私有副本，不动系统安装。依赖来源和 SHA-256 由宿主固定，清单不能提供下载地址或脚本。`status` 不触发下载；`Installing` 时可返回 `runtimePercent`，`cancelInstall` 取消，已安装实例修复须带 `revision`。
 
+**2.1.0 升级**：两端升级至鸣台 0.1.48 后，各自在插件市场安装并启用新版。水滴有效期随探测刷新，成功探测后最长 12 秒。`sync` 顶层可选 `ttlMs` 是整份列表中最短的剩余有效时间，不能延长目录租约。请求控制或主动分享时消费一次票据，失败后重新选择。双方都支持 [RainRemote 0.2.0](https://github.com/lib-x/rainremote/releases/tag/v0.2.0) 时显示双向心跳和实测 RTT，旧端显示基础心跳。收不到对端心跳，或双向模式下发出的心跳连续 5 秒未获确认，将断开并释放输入。静止画面不算掉线。恢复后不自动重连或重放同意。
+
 ## 小橘终端：从节点打开本机应用
 
 [Neko Terminal 2.0.1 清单示例](public/schemas/terminal-v2.example.json) 的 `id` 为 `neko-terminal`。`terminal-handoff` 仅声明 `terminal.handoff`，平台必须同时列出 `linux-x64` 和 `linux-arm64`。`ui.icon` 固定为 `terminal`，`ui.surfaces` 只有 `{"remote":"peer-action"}`。`settings` 固定为 `{"schema":2,"control":"none"}`，没有设置页或插件会话窗口。

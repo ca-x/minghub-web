@@ -41,6 +41,14 @@ docker pull ghcr.io/ca-x/minghub:latest
 
 Stop the server and back up its volume or database before upgrading. For production, pin the image version and keep the matching release alongside your backup.
 
+## Ming Agent
+
+[Built-in collaboration](https://ca-x.github.io/minghub-web/en/#ming-agent) requires MingHub 0.3.71 and Ming 0.1.48 or later, plus Professional or Ultimate with entitlement `4001`. It is off by default and does not require an Agent plugin. Each client must opt in under Settings → Account after the administrator enables it.
+
+Set `MINGHUB_PUBLIC_URL` to the HTTPS sign-in address used by Ming, including any path prefix. Configure the model only where it runs. On the hub set `MINGHUB_AI_BASE_URL`, `MINGHUB_AI_MODEL` and `MINGHUB_AI_API_KEY`. Alternatively, set `MING_AI_BASE_URL`, `MING_AI_MODEL` and `MING_AI_API_KEY` on the supplying computer, restart and grant access under **Share with a device**. Use an OpenAI-compatible API base such as `https://example.org/v1` over HTTPS or loopback HTTP only. Check that your provider permits sharing. Task access covers only authorized conversations and attachments, not whole-disk synchronization.
+
+[Remote desktop](https://ca-x.github.io/minghub-web/en/#rainremote) is independent of Ming Agent. Install or update RainRemote 2.1.0 in Ming → Plugin management on both desktops and enable it. Each control request needs local approval.
+
 ## Device board
 
 Switch to the board in Networks and devices. Filter by network, OS or status and sort by load. The screenshot uses sample data. On supported desktop clients, users can opt in to device details and load reporting separately. The server holds the last hour of samples in memory and clears them on restart.

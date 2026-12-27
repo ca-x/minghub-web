@@ -41,6 +41,14 @@ docker pull ghcr.io/ca-x/minghub:latest
 
 升级前先停止服务并备份数据卷或数据库。生产环境建议固定镜像版本，保留与备份匹配的安装包。
 
+## Ming Agent
+
+[开启内置协作](https://ca-x.github.io/minghub-web/#ming-agent)需要鸣枢 0.3.71、鸣台 0.1.48 或更新版本，以及包含 `4001` 的专业版或旗舰版授权。默认关闭，无需安装 Agent 插件。由管理员开启后，鸣台仍需在「设置 → 账号」单独同意。
+
+将 `MINGHUB_PUBLIC_URL` 设为鸣台登录时使用的完整 HTTPS 地址（含部署子路径）。模型只在供模方配置。在鸣枢使用 `MINGHUB_AI_BASE_URL`、`MINGHUB_AI_MODEL`、`MINGHUB_AI_API_KEY`；也可在提供模型的电脑上设置 `MING_AI_BASE_URL`、`MING_AI_MODEL`、`MING_AI_API_KEY`，重启后通过「共享给设备」单独授权。使用 OpenAI 兼容接口的基础地址（例如 `https://example.org/v1`），仅允许 HTTPS 或本机回环 HTTP。请确认供应商允许共享。任务只共享明确授权的对话和附件，不自动同步硬盘。
+
+[远程桌面](https://ca-x.github.io/minghub-web/#rainremote)单独授权。两台电脑在鸣台「插件管理」安装或更新并启用 RainRemote 2.1.0，每次控制都需要被控方确认。无需开启 Ming Agent。
+
 ## 终端看板
 
 在「网络与设备」切换到看板，按网络、系统或在线状态筛选设备，按负载排序。下图使用演示数据。真实指标需要支持上报的桌面客户端主动开启设备信息或实时负载上报。最近一小时的样本保存在服务端内存中，重启后清空。

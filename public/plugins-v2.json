@@ -193,7 +193,7 @@
       "id": "rainremote",
       "name": "RainRemote",
       "target": "client",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "summary": {
         "zh": "在虚拟网络中远程控制或只读共享屏幕。独立窗口，逐次确认，支持随机和固定密钥。",
         "en": "Control a desktop or share your screen view-only over your virtual network. Separate window, per-session consent and random or fixed keys."

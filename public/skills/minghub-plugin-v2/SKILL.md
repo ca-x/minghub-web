@@ -21,6 +21,7 @@ V2 only。插件提供能力和状态，宿主管理界面入口、授权、进�
 不能只看设备在线。参照 [RainRemote 清单](https://ca-x.github.io/minghub-web/schemas/desktop-v2.example.json)：`remote-desktop/client/host/["local"]`，只允许 `settings:desktop-options`、`remote:peer-action`、`session:native-window`。窗口属于已固定摘要的进程，不接受脚本或 WebView。
 
 - 双端 tier 2/3；`sync` 仅送本机隧道 IPv4。Hub 校验同网络归属与在线状态，临时证书目录最长 15 秒。必须再经虚拟 TCP 53481 双向 TLS 探测，节点 ID、IP、控制或共享能力一致才显示；只传 `ticket` 打开，不传地址、密钥或命令。
+- RainRemote 2.1.0 的 `sync` 响应在 `targets` 旁返回 `ttlMs`（最短剩余票期，最多 12 秒，不能延长目录租约）。票据只用一次；过期、重复目标或迟到结果不能恢复入口。双方协商 `CAPABILITY_HEARTBEAT_ECHO` 后显示 RTT，连续 5 秒没有确认进展要释放输入并断开。测试单向阻塞、静止画面与旧端基础心跳。
 - 控制需随机/固定密钥和逐次确认；共享只读。测旧票据、错 IP、锁屏、禁用和租约失效，预期拒绝操作并撤下入口。不要自动重连控制会话。仅 tier 3 可优先硬解，验证实际解码器与软件回退。
 - Windows x64：宿主优先复用兼容的 GStreamer MSVC x86_64，否则用户点安装才下载私有运行库，来源和 SHA-256 由宿主固定。不要让清单提供 URL、脚本或 DLL。测试 `status` 零下载、`runtimePercent`、`cancelInstall` 清理、损坏拒绝、带 `revision` 修复、禁用保留与卸载清理。
 
