@@ -39,7 +39,7 @@
 | settings → tailnet-node | 节点、UDP 端口（重连生效）、登录、探测、断开、注销；服务端可分配/撤回，桌面托管只读，不下发 Auth Key |
 | settings → wake-form | 仅服务端选择在线鸣台、UDP 7/9 和单播 MAC。鸣台仅广播标准 102 字节包；回执不是开机证明 |
 | settings → proxy-page | Linux 本机端口、最多 16 条 TCP 转发、邀请码和同伴状态；仅 `save/connect/disconnect/join`。口令不存配置 |
-| remote → peer-action | 只对符合条件的节点显示操作。RainRemote 打开自己的窗口，小橘终端交给另装的本机应用；两者独立校验 |
+| remote → peer-action | 只对符合条件的节点显示操作。RainRemote 打开自己的窗口，小橘终端交给独立的本机应用（支持绿色版）；两者独立校验 |
 
 transfer 必须同时声明表中前四个位置。另一款相同能力的插件可以复用整组组件；新交互需先扩充 Schema、宿主渲染器、动作校验和测试，不能由插件自行下发事件处理代码。其他适配器使用各自的进程协议，不适用 transfer 的命令。
 
@@ -54,9 +54,11 @@ transfer 必须同时声明表中前四个位置。另一款相同能力的插�
 
 ## 小橘终端：从节点打开本机应用
 
-[Neko Terminal 2.0.0 清单示例](public/schemas/terminal-v2.example.json) 的 `id` 为 `neko-terminal`。`terminal-handoff` 仅声明 `terminal.handoff`，平台必须同时列出 `linux-x64` 和 `linux-arm64`。`ui.icon` 固定为 `terminal`，`ui.surfaces` 只有 `{"remote":"peer-action"}`。`settings` 固定为 `{"schema":2,"control":"none"}`，没有设置页或插件会话窗口。
+[Neko Terminal 2.0.1 清单示例](public/schemas/terminal-v2.example.json) 的 `id` 为 `neko-terminal`。`terminal-handoff` 仅声明 `terminal.handoff`，平台必须同时列出 `linux-x64` 和 `linux-arm64`。`ui.icon` 固定为 `terminal`，`ui.surfaces` 只有 `{"remote":"peer-action"}`。`settings` 固定为 `{"schema":2,"control":"none"}`，没有设置页或插件会话窗口。
 
-1. **本机准备。** 需要鸣台 0.1.44+、鸣枢 0.3.68+ 和有效的专业版或旗舰版。请使用系统安装的鸣台（`/usr/bin/ming` 或 `/opt/ming/ming`），另装兼容的小橘终端系统包，在鸣台「插件」安装并启用[小橘终端 2.0.0](https://github.com/ca-x/minghub-web/releases/tag/plugin-neko-terminal-v2.0.0)。升级不会自动安装。鸣台须验证系统注册的默认应用和本机虚拟网络连接。插件不代装应用，也不在鸣枢或目标设备上开启共享服务。
+1. **本机准备。** 需要鸣台 0.1.45+、鸣枢 0.3.68+ 和有效的专业版或旗舰版。在鸣台「插件」安装并启用[小橘终端 2.0.1](https://github.com/ca-x/minghub-web/releases/tag/plugin-neko-terminal-v2.0.1)。升级不会自动安装插件；从 2.0.0 升级也要手动安装 2.0.1。插件不代装应用，也不在鸣枢或对端开启共享。
+   - **Linux 绿色版**：分别完整解压两个应用。用同一普通用户在鸣台「设置 → 通用」中注册 `ming://`，在小橘终端中注册 `neoko-terminal://`。在插件卡片点「检查关联」，对照可信来源核对程序路径和 SHA-256 后再确认。信任只保存在本机当前账号下，可在原处撤销，并非发行者验签。移动后先修复关联；移动或更新后重新核对。
+   - **双方均需支持**：请使用能独立核对并信任绿色版鸣台的小橘接收端。只认系统安装路径的旧接收端仍会拒绝。原系统包继续兼容。
 2. **显示入口。** 鸣枢须已授权目标设备，并能在同一虚拟网络中临时发现它的终端。仅设备在线还不够：只有节点身份和虚拟 IP 都与未过期的发现记录匹配，才在鸣台「远程设备」或「对等节点」显示入口。
 3. **用户点击后**，鸣台在交接前再次核对授权、网络、目标和接收应用，只向经验证的本机小橘终端传递一次非敏感的路由提示。禁用、切换账号或网络、记录过期时，旧操作失效，不自动重试。清单不能指定命令、地址或凭证。
 

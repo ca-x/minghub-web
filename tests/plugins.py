@@ -96,7 +96,7 @@ print('Desktop V2: no webview, secret-bearing settings or partial permission set
 
 # Neko is a local peer action, not a configurable shell or a desktop provider.
 terminal = read('schemas/terminal-v2.example.json')
-assert terminal['id'] == 'neko-terminal' and terminal['version'] == '2.0.0'
+assert terminal['id'] == 'neko-terminal' and terminal['version'] == '2.0.1'
 assert '小橘终端' in terminal['summary']['zh']
 ui = terminal['ui']
 v2('plugin', terminal,
@@ -123,6 +123,8 @@ for doc in [public/'skills/minghub-plugin-v2/SKILL.md', public.parent/'PLUGINS.m
                     'neko-terminal','terminal-handoff','terminal.handoff','terminal-v2.example.json','"control":"none"'):
         assert concept in body, (doc, concept)
 page = (public.parent/'src/pages/[...lang].astro').read_text()
-for concept in ('小橘终端', 'Neko Terminal', 'schemas/terminal-v2.example.json'):
+for concept in ('小橘终端', 'Neko Terminal', 'schemas/terminal-v2.example.json',
+                'Linux 绿色版', 'Portable Linux', 'ming://', 'neoko-terminal://', 'SHA-256',
+                '0.1.45+', 'plugin-neko-terminal-v2.0.1'):
     assert concept in page, concept
 print('Neko Terminal V2: Linux-only peer action, catalog compatibility and bilingual guidance verified')
