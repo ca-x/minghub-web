@@ -125,6 +125,8 @@ for doc in [public/'skills/minghub-plugin-v2/SKILL.md', public.parent/'PLUGINS.m
 page = (public.parent/'src/pages/[...lang].astro').read_text()
 for concept in ('小橘终端', 'Neko Terminal', 'schemas/terminal-v2.example.json',
                 'Linux 绿色版', 'Portable Linux', 'ming://', 'neoko-terminal://', 'SHA-256',
-                '0.1.46+', 'plugin-neko-terminal-v2.0.1'):
+                '0.1.46+', 'plugin-neko-terminal-v2.0.1',
+                'ca-x/lazycat-neko-webshell/releases/tag/neko-terminal-v0.1.0',
+                'lazycat-contrib/lazycat-neko-webshell/releases/tag/v0.16.10'):
     assert concept in page, concept
 print('Neko Terminal V2: Linux-only peer action, catalog compatibility and bilingual guidance verified')
