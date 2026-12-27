@@ -169,11 +169,11 @@ jobs:
   macos:
     environment: ming-source
     needs: plan
-    if: (github.event.action == 'ming-release' || github.event.action == 'ming-macos-check') && startsWith(github.event.client_payload.tag, 'ming-v')
+    if: &macos-build (github.event.action == 'ming-release' || github.event.action == 'ming-macos-check') && startsWith(github.event.client_payload.tag, 'ming-v')
     strategy:
       fail-fast: false
       matrix:
-        target: [macos, aarch64-apple-darwin, x86_64-apple-darwin]
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -181,15 +181,23 @@ jobs:
     steps:
       - *source
       - *verify
-      - if: matrix.target == 'macos'
-        uses: ./.github/actions/ming-client
-        with:
-          target: macos
-          accept-apple-sdk-license: ${{ vars.MING_APPLE_LICENSE_ACCEPTED }}
-      - if: matrix.target != 'macos'
-        uses: ./.github/actions/ming-cli
+      - uses: ./.github/actions/ming-cli
         with:
           target: ${{ matrix.target }}
+          accept-apple-sdk-license: ${{ vars.MING_APPLE_LICENSE_ACCEPTED }}
+  # Test the CLI as soon as both architectures are ready, independently of app packaging.
+  macos-app:
+    environment: ming-source
+    needs: plan
+    if: *macos-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - *source
+      - *verify
+      - uses: ./.github/actions/ming-client
+        with:
+          target: macos
           accept-apple-sdk-license: ${{ vars.MING_APPLE_LICENSE_ACCEPTED }}
   test-macos:
     # Never check out the source, load signing credentials or run a deploy key in the guest job.
@@ -326,7 +334,7 @@ jobs:
     environment: ming-signing
     permissions:
       contents: write
-    needs: [cli, client, test-macos]
+    needs: [cli, client, macos-app, test-macos]
     if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'ming-v')
     env:
       RELEASE_REPO: ca-x/minghub-web
