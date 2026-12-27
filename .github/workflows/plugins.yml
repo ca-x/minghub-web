@@ -1,0 +1,133 @@
+name: Build Rutis plugins
+run-name: ${{ inputs.publish && 'Release' || 'Check' }} · ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: plugin-<id>-vX.Y.Z
+        required: true
+        type: string
+      sha:
+        description: Full plugin source commit SHA
+        required: true
+        type: string
+      publish:
+        description: Build from the private tag and publish (otherwise check main without uploading)
+        type: boolean
+        default: false
+concurrency: plugin-${{ inputs.tag }}
+permissions:
+  contents: read
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+  SOURCE_SHA: ${{ inputs.sha }}
+jobs:
+  manifest:
+    if: github.ref == 'refs/heads/main'
+    environment: plugin-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      plugin: ${{ steps.verify.outputs.plugin }}
+      platforms: ${{ steps.verify.outputs.platforms }}
+    steps:
+      - name: Validate release inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          [[ $RELEASE_TAG =~ ^plugin-[a-z][a-z0-9-]{0,51}-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
+          if [[ $PUBLISH == true ]] && gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists'; exit 1
+          fi
+      - &source
+        uses: actions/checkout@v6
+        with:
+          repository: ca-x/minghub-plugins
+          ref: ${{ inputs.publish && format('refs/tags/{0}', inputs.tag) || 'refs/heads/main' }}
+          ssh-key: ${{ secrets.PLUGIN_DEPLOY_KEY }}
+          persist-credentials: false
+          show-progress: false
+      - &verify
+        name: Verify source commit
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - id: verify
+        name: Validate manifests and stage release metadata
+        run: |
+          set -euo pipefail
+          matrix=$(python3 scripts/registry.py --tag "$RELEASE_TAG" 2>/dev/null)
+          plugin=${RELEASE_TAG#plugin-}; plugin=${plugin%-v*}
+          echo "plugin=$plugin" >> "$GITHUB_OUTPUT"
+          echo "platforms=$matrix" >> "$GITHUB_OUTPUT"
+          dir="$RUNNER_TEMP/metadata"
+          mkdir "$dir"
+          for file in "plugins/$plugin/"{plugin.json,settings.json,README.md} NOTICES.txt; do
+            [[ -f $file && -s $file && ! -L $file ]]
+            cp "$file" "$dir/"
+          done
+          if [[ $plugin == rayfish ]]; then
+            cat plugins/rayfish/LICENSE >> "$dir/NOTICES.txt"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: inputs.publish
+        with:
+          name: metadata
+          path: ${{ runner.temp }}/metadata/
+          if-no-files-found: error
+          retention-days: 5
+  build:
+    needs: manifest
+    environment: plugin-source
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(needs.manifest.outputs.platforms) }}
+    runs-on: ${{ fromJSON('{"linux-x64":"ubuntu-24.04","linux-arm64":"ubuntu-24.04-arm","macos-arm64":"macos-26","windows-x64":"windows-2025"}')[matrix.platform] }}
+    env:
+      PLUGIN: ${{ needs.manifest.outputs.plugin }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - *source
+      - *verify
+      - uses: ./.github/actions/plugin-build
+      - uses: actions/upload-artifact@v7
+        if: inputs.publish
+        with:
+          name: ${{ matrix.platform }}
+          path: ${{ runner.temp }}/${{ inputs.tag }}-${{ matrix.platform }}${{ matrix.platform == 'windows-x64' && '.exe' || '' }}
+          if-no-files-found: error
+          retention-days: 5
+  publish:
+    if: inputs.publish
+    needs: [manifest, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+      - name: Publish verified packages without changing Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLUGIN: ${{ needs.manifest.outputs.plugin }}
+          PLATFORMS: ${{ needs.manifest.outputs.platforms }}
+        run: |
+          set -euo pipefail
+          files=()
+          while read -r platform; do
+            file=$RELEASE_TAG-$platform
+            if [[ $platform == windows-x64 ]]; then file+=.exe; fi
+            src=$platform/$file
+            [[ -f $src && -s $src && ! -L $src && $(wc -c < "$src") -le 67108864 ]]
+            cp "$src" "$file"
+            files+=("$file")
+          done < <(jq -r '.[]' <<< "$PLATFORMS")
+          (( ${#files[@]} > 0 ))
+          sha256sum "${files[@]}" | tee SHA256SUMS
+          gh release create "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "$PLUGIN v${RELEASE_TAG##*-v} · Rutis" --notes-file metadata/README.md \
+            "${files[@]}" SHA256SUMS metadata/NOTICES.txt metadata/settings.json metadata/plugin.json
