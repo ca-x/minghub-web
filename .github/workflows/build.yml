@@ -2,8 +2,8 @@ name: Build release packages
 run-name: ${{ github.event.action }} · ${{ github.event.client_payload.tag }}
 on:
   repository_dispatch:
-    types: [ming-release, ming-check, ming-macos-check, ming-macos-service-check, ming-ios-check]
-concurrency: ${{ (startsWith(github.event.action, 'ming-macos-') || github.event.action == 'ming-ios-check') && github.event.action || 'release' }}-${{ github.event.client_payload.tag }}
+    types: [ming-release, ming-check, ming-macos-check, ming-macos-service-check]
+concurrency: ${{ startsWith(github.event.action, 'ming-macos-') && github.event.action || 'release' }}-${{ github.event.client_payload.tag }}
 permissions:
   contents: read
 env:
@@ -37,7 +37,7 @@ jobs:
               exit 1
             fi
           fi
-          if [[ $DISPATCH_TYPE == ming-macos-* || $DISPATCH_TYPE == ming-ios-check ]]; then
+          if [[ $DISPATCH_TYPE == ming-macos-* ]]; then
             [[ $RELEASE_TAG == ming-v* ]]
             exit 0
           fi
@@ -257,20 +257,6 @@ jobs:
           test "$(./ming-cli --version)" = "ming-cli ${RELEASE_TAG#ming-v}"
           MING_CLI_BIN="$PWD/ming-cli" python3 ming/cli/test-tui.py >/dev/null 2>&1
           bash scripts/macos-service-test.sh "$PWD/ming-cli"
-  # A hosted runner can time out in the queue while desktop jobs are still
-  # running. Rebuild just the unsigned iOS artifact, never sign or publish.
-  ios-check:
-    environment: ming-source
-    needs: plan
-    if: github.event.action == 'ming-ios-check'
-    runs-on: macos-26
-    timeout-minutes: 120
-    steps:
-      - *source
-      - *verify
-      - uses: ./.github/actions/ming-client
-        with:
-          target: ios
   mobile:
     environment: ming-source
     needs: plan
