@@ -43,9 +43,40 @@ Stop the server and back up its volume or database before upgrading. For product
 
 ## Ming Agent
 
-[Built-in collaboration](https://ca-x.github.io/minghub-web/en/#ming-agent) requires MingHub 0.3.71 and Ming 0.1.48 or later, plus Professional or Ultimate with entitlement `4001`. It is off by default and does not require an Agent plugin. Each client must opt in under Settings → Account after the administrator enables it.
+For [task delegation and custom models](https://ca-x.github.io/minghub-web/en/#ming-agent), stop the server, back up its database and configuration, install MingHub 0.3.72 and finally update Ming to 0.1.49. Ming Agent is built in and off by default. It requires an active Professional or Ultimate license with entitlement `4001`. Updating the software does not add this entitlement to an existing license.
 
-Set `MINGHUB_PUBLIC_URL` to the HTTPS sign-in address used by Ming, including any path prefix. Configure the model only where it runs. On the hub set `MINGHUB_AI_BASE_URL`, `MINGHUB_AI_MODEL` and `MINGHUB_AI_API_KEY`. Alternatively, set `MING_AI_BASE_URL`, `MING_AI_MODEL` and `MING_AI_API_KEY` on the supplying computer, restart and grant access under **Share with a device**. Use an OpenAI-compatible API base such as `https://example.org/v1` over HTTPS or loopback HTTP only. Check that your provider permits sharing. Task access covers only authorized conversations and attachments, not whole-disk synchronization.
+1. Set `MINGHUB_PUBLIC_URL` on the server to the full HTTPS sign-in URL used by Ming, including any path prefix. For MingHub AI, also set `MINGHUB_AI_BASE_URL`, `MINGHUB_AI_MODEL` and `MINGHUB_AI_API_KEY`. Restart MingHub.
+2. An administrator or workspace owner enables Ming Agent in **Personal settings** on the web. Only online devices on the same account and virtual network can participate. On each desktop, open **Settings → Account → Ming Agent** and allow Ming to interact with the hub for this session.
+
+**Set up a custom model in Ming (optional)**
+
+On the computer providing the model, open **Ming Agent → Custom AI on this device** in Ming. Enter an OpenAI-compatible API base URL (such as `https://example.org/v1`) and a model name. HTTPS requires an API key. HTTP is allowed only on loopback, where the key is optional.
+
+**Test and use** sends one real request to the model. **Your provider may charge for it.** If the test succeeds, Ming uses the configuration for this session only. Alternatively, set `MING_AI_BASE_URL`, `MING_AI_MODEL` and `MING_AI_API_KEY` locally before starting Ming.
+
+Starting a test or removing the configuration revokes permission for the web app to use this device’s private quota and stops sharing its model with other devices. Grant those permissions again if needed. Task permissions are separate and remain unchanged.
+
+**Delegate to device A from the web**
+
+On A, enable **Allow Ming Hub to delegate text tasks**. To let the web app select a local or borrowed model, also enable **Allow Web tasks to use local and shared model quotas**. Both are off by default.
+
+1. Select the network in Ming Agent. Choose A from the device list or type `@` at the start of the message and filter by name or short ID. Check the short ID, then click the device or use ↑↓ and Enter. Selecting a device does not send the task.
+2. **Executor** defaults to Ming Agent. Other options are limited to CLIs detected and allowed on A. Choose **Model source** independently using the table below. If there is no default source, select one.
+3. Enter the text and send it. Changing devices clears your choices. If capabilities or permissions change and invalidate a choice, select again. Nothing is substituted automatically. History shows the executor and model source used.
+
+| Model source | Required permissions |
+| --- | --- |
+| MingHub AI | Uses the server configuration. No private quota permission needed. Older clients support only Ming Agent with MingHub AI. |
+| A’s local model | In Ming on A, explicitly allow the web app to use private quota. |
+| B’s shared model | Allow the web app to use private quota on A as above. On B, also authorize A under **Share with a device**. |
+
+When borrowing from B, keep A as the target. Delegated text goes to B and its provider and uses B’s quota. Web prompts and replies also pass through MingHub. Check that the provider permits sharing first. A does not need B’s API key.
+
+**CLI versions:** Ming checks for CLIs only at trusted paths and requires an exact version match: Codex `0.180.0`, Claude Code `2.1.358`, Pi `1.11.0` and Dim `0.1.0-alpha.42` (Dim Agent, Linux and macOS only). Desktop tool options depend on local detection and vary by system.
+
+**Limits:** Each task handles one text request, with no tools, project access or remote shell. CLIs use a temporary directory, not an OS sandbox. Use only trusted programs. A forced exit may leave temporary files behind. The web app waits up to 75 seconds and does not retry failed requests. `@all ip` only lists the virtual IPs of authorized devices. It does not call a model or broadcast a task.
+
+Task sharing and attachment delivery require separate permissions and cover only the current task and selected attachments.
 
 [Remote desktop](https://ca-x.github.io/minghub-web/en/#rainremote) is independent of Ming Agent. Install or update RainRemote 2.1.0 in Ming → Plugin management on both desktops and enable it. Each control request needs local approval.
 
