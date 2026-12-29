@@ -272,7 +272,7 @@
       "id": "localsend",
       "name": "LocalSend",
       "target": "client",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "summary": {
         "zh": "与附近及虚拟网络中的 LocalSend 设备互发文本、图片和文件，无需另装应用。",
         "en": "Exchange text, pictures and files with LocalSend devices on LAN and virtual networks."
@@ -308,6 +308,63 @@
           "targets": "device-list",
           "inbox": "receive-card",
           "progress": "transfer-status"
+        },
+        "panel": {
+          "blocks": [
+            {
+              "kind": "form"
+            },
+            {
+              "kind": "note",
+              "label": [
+                "文件保存到「设置 → 文件接收」中的目录。文本仅在本次会话内保留。",
+                "Files use the receive folder in Settings. Messages last only for this session."
+              ]
+            },
+            {
+              "kind": "service",
+              "hint": [
+                "无法启动收发服务，请检查端口占用和接收目录。",
+                "Cannot start sharing. Check the listening port and receive folder."
+              ]
+            }
+          ],
+          "fields": [
+            {
+              "key": "alias",
+              "type": "text",
+              "default": "",
+              "maxLength": 64,
+              "restartRequired": true,
+              "label": [
+                "LocalSend 设备名",
+                "LocalSend device name"
+              ],
+              "placeholder": [
+                "跟随鸣台设备名",
+                "Use Ming device name"
+              ],
+              "hint": [
+                "留空保存后跟随鸣台设备名。改名会中断当前传输。",
+                "Leave blank to use the Ming device name. Renaming interrupts active transfers."
+              ]
+            },
+            {
+              "key": "autoAccept",
+              "type": "switch",
+              "default": false,
+              "restartRequired": false,
+              "label": [
+                "自动接收 LocalSend 来件",
+                "Auto-accept LocalSend transfers"
+              ],
+              "hint": [
+                "默认先询问。开启后，网络中的陌生设备也能直接写入本机接收目录。",
+                "Ask first by default. If enabled, even unknown devices can save files to your receive folder."
+              ]
+            }
+          ],
+          "api": 1
         }
       }
     },
