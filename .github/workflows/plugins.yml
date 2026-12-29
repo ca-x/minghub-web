@@ -15,35 +15,62 @@ on:
         description: Build from the private tag and publish (otherwise check main without uploading)
         type: boolean
         default: false
-concurrency: plugin-${{ inputs.tag }}
+concurrency:
+  group: plugin-${{ inputs.publish }}-${{ inputs.tag }}
+  cancel-in-progress: false
 permissions:
   contents: read
 env:
   RELEASE_TAG: ${{ inputs.tag }}
   SOURCE_SHA: ${{ inputs.sha }}
 jobs:
+  check-index:
+    if: github.repository == 'ca-x/minghub-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the current index and exercise the offline signing pipeline
+        run: |
+          python3 -I scripts/plugin-index.py verify
+          python3 -IB tests/test_plugin_index.py
+  verify-signing:
+    if: inputs.publish
+    needs: check-index
+    environment: plugin-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the environment key before publishing any assets
+        env:
+          PLUGIN_INDEX_SIGNING_KEY: ${{ secrets.PLUGIN_INDEX_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          key=${PLUGIN_INDEX_SIGNING_KEY:?Missing plugin signing key}
+          unset PLUGIN_INDEX_SIGNING_KEY
+          openssl pkey -pubout -in /dev/stdin <<< "$key" | cmp - plugin-index-v1.pub
   manifest:
-    if: github.ref == 'refs/heads/main'
+    needs: check-index
     environment: plugin-source
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       plugin: ${{ steps.verify.outputs.plugin }}
       platforms: ${{ steps.verify.outputs.platforms }}
+      manifest_sha256: ${{ steps.verify.outputs.manifest_sha256 }}
     steps:
       - name: Validate release inputs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISH: ${{ inputs.publish }}
         run: |
           set -euo pipefail
           [[ $RELEASE_TAG =~ ^plugin-[a-z][a-z0-9-]{0,51}-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ ]]
-          if [[ $PUBLISH == true ]] && gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo 'Release already exists'; exit 1
-          fi
       - &source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: ca-x/minghub-plugins
           ref: ${{ inputs.publish && format('refs/tags/{0}', inputs.tag) || 'refs/heads/main' }}
@@ -71,7 +98,8 @@ jobs:
           if [[ $plugin == rayfish ]]; then
             cat plugins/rayfish/LICENSE >> "$dir/NOTICES.txt"
           fi
-      - uses: actions/upload-artifact@v7
+          echo "manifest_sha256=$(sha256sum "$dir/plugin.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: inputs.publish
         with:
           name: metadata
@@ -94,7 +122,7 @@ jobs:
       - *source
       - *verify
       - uses: ./.github/actions/plugin-build
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: inputs.publish
         with:
           name: ${{ matrix.platform }}
@@ -103,31 +131,123 @@ jobs:
           retention-days: 5
   publish:
     if: inputs.publish
-    needs: [manifest, build]
+    needs: [manifest, build, verify-signing]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      receipt: ${{ steps.publish.outputs.receipt }}
+    steps:
+      - &website
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - &baseline
+        name: Require reviewed tooling and an extension of the dispatch-time log
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
+          git diff --quiet "$GITHUB_SHA" HEAD -- scripts/plugin-index.py plugin-index-v1.pub .github/workflows/plugins.yml
+          # A rollback to a previously signed file also has a valid signature.
+          prior=$(git log --format=%H --skip=1 -1 -- public/plugin-index-v1.json)
+          for base in "$GITHUB_SHA" "$prior"; do
+            [[ -n $base ]] || continue
+            git show "$base:public/plugin-index-v1.json" > "$RUNNER_TEMP/previous.json"
+            python3 -I scripts/plugin-index.py verify --previous "$RUNNER_TEMP/previous.json"
+          done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: ${{ runner.temp }}/packages
+      - id: publish
+        name: Publish or resume matching packages without changing Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORMS: ${{ needs.manifest.outputs.platforms }}
+          MANIFEST_SHA: ${{ needs.manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/plugin-index.py publish --tag "$RELEASE_TAG" --packages "$RUNNER_TEMP/packages" \
+            --platforms "$PLATFORMS" --manifest-sha256 "$MANIFEST_SHA" >> "$GITHUB_OUTPUT"
+
+  sign-index:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: [manifest, publish]
+    environment: plugin-signing
+    # The default queue drops older pending tags. Serialize appends, not builds.
+    concurrency:
+      group: plugin-index-v1-main
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
-      - name: Publish verified packages without changing Latest
+      - *website
+      - *baseline
+      - id: prepare
+        name: Read back the public release by asset ID and prepare one append
         env:
           GH_TOKEN: ${{ github.token }}
-          PLUGIN: ${{ needs.manifest.outputs.plugin }}
-          PLATFORMS: ${{ needs.manifest.outputs.platforms }}
+          MANIFEST_SHA: ${{ needs.manifest.outputs.manifest_sha256 }}
+          RECEIPT: ${{ needs.publish.outputs.receipt }}
         run: |
           set -euo pipefail
-          files=()
-          while read -r platform; do
-            file=$RELEASE_TAG-$platform
-            if [[ $platform == windows-x64 ]]; then file+=.exe; fi
-            src=$platform/$file
-            [[ -f $src && -s $src && ! -L $src && $(wc -c < "$src") -le 67108864 ]]
-            cp "$src" "$file"
-            files+=("$file")
-          done < <(jq -r '.[]' <<< "$PLATFORMS")
-          (( ${#files[@]} > 0 ))
-          sha256sum "${files[@]}" | tee SHA256SUMS
-          gh release create "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
-            --title "$PLUGIN v${RELEASE_TAG##*-v} · Rutis" --notes-file metadata/README.md \
-            "${files[@]}" SHA256SUMS metadata/NOTICES.txt metadata/settings.json metadata/plugin.json
+          python3 -I scripts/plugin-index.py prepare --tag "$RELEASE_TAG" --manifest-sha256 "$MANIFEST_SHA" \
+            --receipt "$RECEIPT" --payload "$RUNNER_TEMP/payload"
+          if [[ -s $RUNNER_TEMP/payload ]]; then echo 'append=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Sign only the verified UTF-8 payload with Ed25519
+        if: steps.prepare.outputs.append == 'true'
+        env:
+          PLUGIN_INDEX_SIGNING_KEY: ${{ secrets.PLUGIN_INDEX_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=${PLUGIN_INDEX_SIGNING_KEY:?Missing plugin signing key}
+          unset PLUGIN_INDEX_SIGNING_KEY
+          openssl pkeyutl -sign -rawin -inkey /dev/stdin -in "$RUNNER_TEMP/payload" \
+            -out "$RUNNER_TEMP/signature" <<< "$key"
+      - name: Verify the signature and commit both catalogs together
+        if: steps.prepare.outputs.append == 'true'
+        run: |
+          set -euo pipefail
+          python3 -I scripts/plugin-index.py finish --tag "$RELEASE_TAG" \
+            --payload "$RUNNER_TEMP/payload" --signature "$RUNNER_TEMP/signature"
+          python3 -I scripts/plugin-index.py verify
+          git add -- public/plugin-index-v1.json public/plugins-v2.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Append $RELEASE_TAG to the signed plugin index"
+      - name: Fast-forward both catalogs; retry unrelated changes on main
+        if: steps.prepare.outputs.append == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            git fetch --no-tags origin refs/heads/main
+            if git merge-base --is-ancestor HEAD FETCH_HEAD; then exit 0; fi
+            git merge-base --is-ancestor HEAD^ FETCH_HEAD
+            git diff --quiet HEAD^ FETCH_HEAD -- public/plugin-index-v1.json public/plugins-v2.json \
+              .github/workflows/plugins.yml scripts/plugin-index.py plugin-index-v1.pub
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              rebase --onto FETCH_HEAD HEAD^
+            sleep "$attempt"
+          done
+          exit 1
+
+  pages:
+    if: inputs.publish
+    needs: sign-index
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Deploy from main, including after an already-signed retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main

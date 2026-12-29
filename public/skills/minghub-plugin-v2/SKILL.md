@@ -10,9 +10,11 @@ V2 only。插件提供能力和状态，宿主管理界面入口、授权、进�
 | 类型 | 入口与边界 |
 |---|---|
 | 社区 | GitHub 仓库根 `minghub-plugin.json`，只含 `schema:2,type:"launcher",title,url,target`；HTTPS 外链，Topic `minghub-plugin` 加一个 `minghub-server/client/both` 对应标签。没有第三方原生分发通道。 |
-| 官方原生 | 编译期登记 + 平台包 SHA-256 + 清单核对；仅有效 tier 2/3。服务端另需部署指定的系统管理员。本机按 Hub 和账号隔离，不能借用托管实例。 |
+| 官方原生 | 内置引导版本或已验签的发行索引 + 平台包 SHA-256 + 清单核对；仅有效 tier 2/3。服务端另需部署指定的系统管理员。本机按 Hub 和账号隔离，不能借用托管实例。 |
 
 `plugin.json` 必填 `schema:2,id,name,version,summary:{zh,en},platforms,runtime:"rutis",license:"official",adapter,target,execution,management,capabilities,settings,ui`。本机传输为 `transfer/client/host/["local"]`；能力依次为 `device.discovery,transfer.send,transfer.receive`。`settings` 为 `{schema:2,control:"transfer",label:[中,英],hint:[中,英]}`。可执行文件的 `--manifest`、`--settings` 仅向 stdout 输出相应 JSON，不启动网络。
+
+新清单用 [Panel API 1](https://github.com/ca-x/minghub-web/blob/main/PANEL-V2.md) 的 `ui.panel` 描述页面，非敏感配置用 `saveFields` + `revision` 保存。纯面板插件可用 `panel.read` 和可选的 `panel.action`，用户确认后才执行声明的动作。不要把插件 ID 写入客户端页面分支，也不要修改已发行清单。按[签名发布说明](https://github.com/ca-x/minghub-web/blob/main/PLUGIN-SIGNING.md)独立发行兼容版本，验证切换失败与回退保留配置。
 
 `ui.schema=2`，`icon` 用宿主 `network/monitor/server/layers/droplet/terminal`；传输插件的 `ui.surfaces` 绑定 `settings:transfer-options,targets:device-list,inbox:receive-card,progress:transfer-status`。组件定义动作，不允许注入 JS、URL、路径或自造组件。
 

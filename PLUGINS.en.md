@@ -2,7 +2,7 @@
 
 [中文](PLUGINS.md) · [V1 archive](PLUGINS.v1.md) · [Native schema](public/schemas/plugin-v2.schema.json) · [LocalSend example](public/schemas/plugin-v2.example.json) · [Developer Skill](public/skills/minghub-plugin-v2/SKILL.md)
 
-**Breaking change.** Stop old instances and back up their data, upgrade both hosts and reinstall. V2 neither imports nor deletes V1 packages, launchers, settings or identities. V2 requires MingHub 0.3.66+ and Ming 0.1.42+. New plugins may need newer hosts. A manifest example is not a release. Check the [V2 catalog](public/plugins-v2.json) and host support for availability.
+**Breaking change.** Stop old instances and back up their data, upgrade both hosts and reinstall. V2 neither imports nor deletes V1 packages, launchers, settings or identities. V2 requires MingHub 0.3.66+ and Ming 0.1.42+. New plugins may need newer hosts. A manifest example is not a release. The [V2 catalog](public/plugins-v2.json) is for discovery only. Hosts supporting [Panel API 1](PANEL-V2.md) and the [signed release index](PLUGIN-SIGNING.md) can update compatible plugins independently, retaining V2 settings and identity. New host capabilities still require a host upgrade.
 
 ## Who renders a plugin's UI?
 
@@ -13,7 +13,7 @@ For example, enabling LocalSend adds targets such as `Tablet · LocalSend · 10.
 ## Distribution and trust
 
 - **Community launcher:** add `minghub-plugin` and exactly one of `minghub-client`, `minghub-server`, `minghub-both` to a public GitHub repository. Put [minghub-plugin.json](public/schemas/launcher-v2.example.json) in the default branch root, up to 4 KiB. The [launcher schema](public/schemas/launcher-v2.schema.json) allows only `schema:2`, `type:"launcher"`, `title`, `url` (credential-free HTTPS domain followed by `/`) and `target` matching the topic. Users explicitly open an external link. No native code, UI slots, account, file or device access.
-- **Official native:** a reviewed manifest, platform and package digest are pinned in the host. Requires an active tier 2 or 3 plan; paying does not authorize arbitrary code. Server management additionally requires a system administrator selected by the deployment via `MINGHUB_PLUGIN_OWNER`. Workspace admin alone is insufficient. Desktop instances are scoped by Hub and account. Managed and local instances have separate storage and lifecycles. Mobile is not a local native plugin host; the WOL sender is built into Ming.
+- **Official native:** the host verifies the manifest, platform and digest using a bundled release or the signed release index. Requires an active tier 2 or 3 plan; paying does not authorize arbitrary code. Server management additionally requires a system administrator selected by the deployment via `MINGHUB_PLUGIN_OWNER`. Workspace admin alone is insufficient. Desktop instances are scoped by Hub and account. Managed and local instances have separate storage and lifecycles. Mobile is not a local native plugin host; the WOL sender is built into Ming.
 
 ## Native manifest
 
@@ -27,12 +27,13 @@ For example, enabling LocalSend adds targets such as `Tablet · LocalSend · 10.
 | tailnet / Tailscale | both / server, local, managed | host | tailnet.node, tcp.forward | udpPort / tailnet-node |
 | magic-packet / WOL | server / server | ming-agent | wol.broadcast | udpPort / wake-form |
 | proxy / Rayfish | both / server, local | host | rayfish.rootless, tcp.forward | page / proxy-page |
+| panel / local data | client / local | host | panel.read, panel.action (optional) | panel / panel |
 
-`settings.schema` and `ui.schema` must be `2`. `ui.icon` names a host asset: `network`, `monitor`, `server`, `layers`, `droplet` or `terminal`. `ui.surfaces` maps placements to fixed components. Reject unknown components, extra fields, mismatched permissions and V1 manifests rather than partially enabling them.
+`settings.schema` and `ui.schema` must be `2`. `ui.icon` names a host asset: `network`, `monitor`, `server`, `layers`, `droplet`, `terminal` or `puzzle`. `ui.surfaces` maps placements to fixed components. Reject unknown components, extra fields, mismatched permissions and V1 manifests rather than partially enabling them.
 
 | Placement → component | State and actions |
 |---|---|
-| settings → transfer-options | `label` and `hint` are `[中文, English]`. Read `autoAccept`, `save` with `revision` |
+| settings → transfer-options | `label` and `hint` are `[中文, English]`. Use `saveFields` with `revision` for `alias` and `autoAccept`; older builds use `save` for `autoAccept` |
 | targets → device-list | Ready `devices[{id,name,ip,secure}]`, icon, protocol, address and insecure HTTP warning. `send` only to the selected peer |
 | inbox → receive-card | `accept/decline` by `offer` ID; copy text or `dismiss` by `inbox` item ID without deleting files. `cancelReceive` during `receiving` |
 | progress → transfer-status | `sending`, `sent`, `total`; `cancel` does not retract delivered content |
@@ -53,6 +54,8 @@ Transfer requires all four of its placements. A provider with the same capabilit
 4. On Windows x64, Ming reuses a compatible GStreamer MSVC x86_64 installation in a default location. Otherwise, clicking Install downloads and verifies a private runtime (including H.264 and VC++ libraries) from the [upstream GStreamer wheels](https://pypi.org/project/gstreamer-bundle/1.28.10/). Expect 8.2 MiB, or about 104 MiB if byte ranges are unavailable. No Python, SDK, admin rights or system PATH changes. If needed, check the plugin download proxy and retry or install the [complete MSVC x86_64 runtime](https://gstreamer.freedesktop.org/download/) in the default location. Disabling retains the cache; uninstalling removes only the private copy. The host pins sources and SHA-256 digests; manifests cannot supply download URLs or scripts. `status` never downloads a runtime. `Installing` may include `runtimePercent`; use `cancelInstall` to cancel and include `revision` when repairing an installed instance.
 
 **2.1.0 upgrade**: Update both clients to Ming 0.1.48, then install and enable the new plugin on each. The drop icon expires at most 12 seconds after the last successful probe. Optional top-level `ttlMs` in `sync` is the shortest remaining lifetime in the list, never an extension of the directory lease. Requesting control or sharing consumes a single ticket, including on failure. Select the peer again to retry. Peers supporting [RainRemote 0.2.0](https://github.com/lib-x/rainremote/releases/tag/v0.2.0) use bidirectional heartbeats and report measured RTT. Older peers use basic heartbeats. Five seconds without incoming heartbeats or, in bidirectional mode, without acknowledgement of an outstanding heartbeat, disconnects the session and releases held input. A static screen does not time out. No automatic reconnect or consent replay.
+
+**2.2.0** uses RainRemote SDK 0.3.1 with an adaptive in-flight window (up to four frames). The viewer still acknowledges frames after presentation. No permissions change.
 
 ## Neko Terminal: open a local app from a peer
 
@@ -96,6 +99,6 @@ The [Neko Terminal 2.0.1 example](public/schemas/terminal-v2.example.json) uses 
 
 ## Verification, release and Skill
 
-`--manifest` and `--settings` print only the manifest and settings JSON respectively, without starting networking. The proxy manifest contains just a page descriptor; `settings.json` contains the restricted page. Verify each platform binary, manifest, settings, `SHA256SUMS` and `NOTICES.txt` for release `plugin-{id}-v{version}`. Verify published asset digests against host pins and the compiled manifest before updating the [catalog](public/plugins-v2.json) ([schema](public/schemas/plugins-v2.schema.json)). No trusted package means `Unreleased`; refreshing cannot bypass installation checks.
+`--manifest` and `--settings` print only the manifest and settings JSON respectively, without starting networking. The proxy manifest contains just a page descriptor; `settings.json` contains the restricted page. Verify each platform binary, manifest, settings, `SHA256SUMS` and `NOTICES.txt` for release `plugin-{id}-v{version}`. The signing workflow checks the published assets, appends their IDs, digests and manifest to the signed release index and updates the [catalog](public/plugins-v2.json) ([schema](public/schemas/plugins-v2.schema.json)). No trusted package means `Unreleased`; refreshing cannot bypass installation checks.
 
 Run `uv run --with jsonschema python tests/plugins.py` for offline contract checks. Also test expiry, port conflicts, refusal, filename collisions, stale actions, disable cleanup, discovery and transfers between real devices. Save [SKILL.md](public/skills/minghub-plugin-v2/SKILL.md) as `~/.codex/skills/minghub-plugin-v2/SKILL.md` to use `$minghub-plugin-v2`.

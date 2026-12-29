@@ -1,12 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "MingHub per-instance options snapshot v2",
+  "$defs": {
+    "version": {"type":"string", "maxLength":32, "pattern":"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", "not":{"pattern":"\\s"}},
+    "value": {
+      "oneOf": [
+        {"type":"boolean"},
+        {"type":"integer", "minimum":-2147483648, "maximum":2147483647},
+        {"type":"string", "maxLength":2048, "not":{"pattern":"[\\u0000-\\u0009\\u000b-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]"}}
+      ]
+    }
+  },
   "type": "object", "additionalProperties": false,
   "required": ["schema", "revision", "enabled", "port", "agent", "assigned"],
   "properties": {
     "schema": {"const":2},
     "revision": {"type":"string", "format":"uuid"},
+    "version": {"$ref":"#/$defs/version"},
+    "previous": {"$ref":"#/$defs/version"},
     "auto_accept": {"type":"boolean"},
+    "transfer_alias": {
+      "type":"string", "minLength":1, "maxLength":64,
+      "not":{"pattern":"^\\s|\\s$|[\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]"}
+    },
+    "values": {
+      "type":"object", "maxProperties":24,
+      "propertyNames":{
+        "pattern":"^[a-z][a-zA-Z0-9_]{0,39}$",
+        "not":{"anyOf":[{"pattern":"\\s"},{"enum":["constructor","prototype","authKey","code","revision","op","id","alias","autoAccept"]}]}
+      },
+      "additionalProperties":{"$ref":"#/$defs/value"}
+    },
     "enabled": {"type":"boolean"},
     "port": {"type":"integer", "minimum":0, "maximum":65535},
     "agent": {"type":"string", "pattern":"^([a-f0-9]{64})?$"},
@@ -21,6 +45,7 @@
     },
     "assigned": {"type":"object", "maxProperties":128,"propertyNames":{"pattern":"^[a-f0-9]{64}$"},"additionalProperties":{"type":"string","minLength":1,"maxLength":256}}
   },
+  "dependentRequired": {"transfer_alias":["auto_accept"]},
   "dependentSchemas": {
     "auto_accept":{"properties":{"port":{"const":0},"assigned":{"maxProperties":0},"agent":{"const":""}},"not":{"required":["proxy"]}}
   },

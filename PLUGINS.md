@@ -2,7 +2,7 @@
 
 [English](PLUGINS.en.md) · [V1 历史文档](PLUGINS.v1.md) · [原生清单](public/schemas/plugin-v2.schema.json) · [LocalSend 示例](public/schemas/plugin-v2.example.json) · [开发 Skill](public/skills/minghub-plugin-v2/SKILL.md)
 
-**V2 是不兼容升级。** 先停用旧实例、备份，再升级两端并重新安装。V2 不读取 V1 包、配置、快捷方式或目录，也不会替你删除旧数据。V2 要求鸣枢 0.3.66+ 和鸣台 0.1.42+，新增插件可能需要更新的宿主。清单示例不代表已上架，能否安装以 [V2 目录](public/plugins-v2.json) 和宿主支持为准。
+**V2 是不兼容升级。** 先停用旧实例、备份，再升级两端并重新安装。V2 不读取 V1 包、配置、快捷方式或目录，也不会替你删除旧数据。V2 要求鸣枢 0.3.66+ 和鸣台 0.1.42+，新增插件可能需要更新的宿主。清单示例不代表已上架，[V2 目录](public/plugins-v2.json) 只用于展示。支持[面板协议](PANEL-V2.md)和[签名索引](PLUGIN-SIGNING.md)的宿主可独立更新兼容插件，保留 V2 配置和身份。新增宿主能力仍需升级宿主。
 
 ## 插件有界面，谁来画？
 
@@ -13,7 +13,7 @@
 ## 两种接入方式
 
 - **社区快捷插件**：在 GitHub 公开仓库添加 Topic `minghub-plugin`，再恰选一个 `minghub-client`、`minghub-server`、`minghub-both`。默认分支根目录存放 [minghub-plugin.json 示例](public/schemas/launcher-v2.example.json)，不超过 4 KiB，按 [Launcher Schema](public/schemas/launcher-v2.schema.json) 校验。只允许 `schema:2`、`type:"launcher"`、`title`、`url`（无凭证的 HTTPS 域名，含 `/`）、`target`（与 Topic 对应）。用户主动打开外部链接。不能发原生包、增加 UI 插槽、访问账号、文件或设备。
-- **官方原生插件**：宿主内置审核过的清单、平台与包摘要。需要有效专业版或旗舰版（tier 2/3），但购买并不授权任意代码。鸣枢端还需部署方通过 `MINGHUB_PLUGIN_OWNER` 指定系统管理员；工作区管理员不够。桌面本机按 Hub 与账号隔离，托管另有目录和生命周期。手机不是本机原生插件宿主；WOL 的发包代理是鸣台内置能力。
+- **官方原生插件**：宿主根据内置引导版本或已验签的发行索引核对清单、平台和包摘要。需要有效专业版或旗舰版（tier 2/3），但购买并不授权任意代码。鸣枢端还需部署方通过 `MINGHUB_PLUGIN_OWNER` 指定系统管理员；工作区管理员不够。桌面本机按 Hub 与账号隔离，托管另有目录和生命周期。手机不是本机原生插件宿主；WOL 的发包代理是鸣台内置能力。
 
 ## 原生清单与权限
 
@@ -27,12 +27,13 @@
 | tailnet / Tailscale | both / server, local, managed | host | tailnet.node, tcp.forward | udpPort / tailnet-node |
 | magic-packet / WOL | server / server | ming-agent | wol.broadcast | udpPort / wake-form |
 | proxy / Rayfish | both / server, local | host | rayfish.rootless, tcp.forward | page / proxy-page |
+| panel / 本地数据 | client / local | host | panel.read, panel.action (可选) | panel / panel |
 
-`settings.schema` 和 `ui.schema` 均为 `2`。`ui.icon` 只取宿主资源 `network`、`monitor`、`server`、`layers`、`droplet`、`terminal`。`ui.surfaces` 是位置到组件的**固定绑定**。未知组件、额外字段、错配的权限和 V1 清单均应拒绝，而不是部分启用。
+`settings.schema` 和 `ui.schema` 均为 `2`。`ui.icon` 只取宿主资源 `network`、`monitor`、`server`、`layers`、`droplet`、`terminal`、`puzzle`。`ui.surfaces` 是位置到组件的**固定绑定**。未知组件、额外字段、错配的权限和 V1 清单均应拒绝，而不是部分启用。
 
 | 位置 → 宿主组件 | 数据及交互边界 |
 |---|---|
-| settings → transfer-options | 双语 `label` / `hint` 均为 `[中文, English]`；读取 `autoAccept`，按 `revision` 执行 `save` |
+| settings → transfer-options | 双语 `label` / `hint` 均为 `[中文, English]`；用 `saveFields` 与 `revision` 保存 `alias` 和 `autoAccept`，旧版仅用 `save` 保存 `autoAccept` |
 | targets → device-list | 已就绪的 `devices[{id,name,ip,secure}]`；图标、协议和地址，HTTP 标未加密。只向本次选择的设备 `send` |
 | inbox → receive-card | `offer` 按请求 ID `accept` / `decline`；`inbox` 文本可复制，按条目 ID `dismiss`，不删除文件；`receiving` 可 `cancelReceive` |
 | progress → transfer-status | `sending`、`sent`、`total`；可 `cancel`，不承诺收回已送达内容 |
@@ -53,6 +54,8 @@ transfer 必须同时声明表中前四个位置。另一款相同能力的插�
 4. Windows x64 上，鸣台先复用默认目录中兼容的 GStreamer MSVC x86_64 运行库。缺少时，点击「安装」才会从 [GStreamer 官方 PyPI 包](https://pypi.org/project/gstreamer-bundle/1.28.10/) 下载并校验所需组件（含 H.264 与 VC++ 运行库），仅供此插件使用。通常下载 8.2 MiB，代理不支持分段时约 104 MiB。无需安装 Python 或 SDK，不需要管理员权限，不修改系统 PATH。可取消、重试；失败时检查插件下载代理，或将 [MSVC x86_64 完整运行库](https://gstreamer.freedesktop.org/download/) 安装到默认目录。禁用保留缓存，卸载删除私有副本，不动系统安装。依赖来源和 SHA-256 由宿主固定，清单不能提供下载地址或脚本。`status` 不触发下载；`Installing` 时可返回 `runtimePercent`，`cancelInstall` 取消，已安装实例修复须带 `revision`。
 
 **2.1.0 升级**：两端升级至鸣台 0.1.48 后，各自在插件市场安装并启用新版。水滴有效期随探测刷新，成功探测后最长 12 秒。`sync` 顶层可选 `ttlMs` 是整份列表中最短的剩余有效时间，不能延长目录租约。请求控制或主动分享时消费一次票据，失败后重新选择。双方都支持 [RainRemote 0.2.0](https://github.com/lib-x/rainremote/releases/tag/v0.2.0) 时显示双向心跳和实测 RTT，旧端显示基础心跳。收不到对端心跳，或双向模式下发出的心跳连续 5 秒未获确认，将断开并释放输入。静止画面不算掉线。恢复后不自动重连或重放同意。
+
+**2.2.0** 使用 RainRemote SDK 0.3.1，按画面确认耗时动态调节在途帧数（最多 4 帧），显示端仍在绘制后确认。控制授权不变。
 
 ## 小橘终端：从节点打开本机应用
 
@@ -96,6 +99,6 @@ transfer 必须同时声明表中前四个位置。另一款相同能力的插�
 
 ## 验证、发行与 Skill
 
-`--manifest`、`--settings` 分别向 stdout 输出完整清单和设置 JSON，不启动网络。proxy 的清单仅含页面描述符，详细受限页面在 `settings.json`。按平台核对二进制、清单、设置、`SHA256SUMS`、`NOTICES.txt` 后才可发行 `plugin-{id}-v{version}`。核实发行附件摘要、宿主内置清单与固定摘要后再更新 [目录](public/plugins-v2.json)（[Schema](public/schemas/plugins-v2.schema.json)）。没有可信平台包时 `Unreleased`，刷新目录无法绕过安装检查。
+`--manifest`、`--settings` 分别向 stdout 输出完整清单和设置 JSON，不启动网络。proxy 的清单仅含页面描述符，详细受限页面在 `settings.json`。按平台核对二进制、清单、设置、`SHA256SUMS`、`NOTICES.txt` 后才可发行 `plugin-{id}-v{version}`。签名工作流核实实际附件后，将资产编号、摘要与清单追加到签名索引并同步[目录](public/plugins-v2.json)（[Schema](public/schemas/plugins-v2.schema.json)）。没有可信平台包时 `Unreleased`，刷新目录无法绕过安装检查。
 
 运行 `uv run --with jsonschema python tests/plugins.py` 做离线契约检查。另需验证授权过期、端口占用、拒绝、重复文件名、旧实例动作、禁用清理，以及真实异机双向发现与收发。将 [SKILL.md](public/skills/minghub-plugin-v2/SKILL.md) 保存到 `~/.codex/skills/minghub-plugin-v2/SKILL.md` 后即可使用 `$minghub-plugin-v2`。

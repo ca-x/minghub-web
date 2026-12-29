@@ -1,5 +1,6 @@
 """Run: uv run --with jsonschema python tests/plugins.py"""
 import json
+import runpy
 from pathlib import Path
 from jsonschema import Draft202012Validator as Validator, FormatChecker
 
@@ -66,8 +67,14 @@ v2('plugins', catalog)
 by_id = {spec['id']: spec for spec in catalog['plugins']}
 assert len(by_id) == len(catalog['plugins'])
 assert {spec['adapter'] for spec in by_id.values()} >= {'transfer', 'proxy', 'tailnet', 'magic-packet', 'remote-desktop'}
-assert by_id['localsend'] == example
-assert by_id['rainremote'] == read('schemas/desktop-v2.example.json')
+# Examples describe the bundled versions. The live catalog can move past them
+# only when it matches the newest verified release of the same plugin.
+history = runpy.run_path(str(public.parent / 'scripts/plugin-index.py'))['history']
+published = {entry['manifest']['id']: entry['manifest'] for entry in history()}
+for pid, current in published.items():
+    assert by_id[pid] == current, pid
+assert by_id['localsend'] == published.get('localsend', example)
+assert by_id['rainremote'] == published.get('rainremote', read('schemas/desktop-v2.example.json'))
 v2('plugins',{'schema':2,'plugins':[example]}, {'schema':2,'plugins':[example,example]})
 v2('launcher', read('schemas/launcher-v2.example.json'), dict(launcher,schema=2,ui=ui))
 v2('downloads',dict(downloads,schema=2))
@@ -113,7 +120,7 @@ v2('plugin', terminal,
 
 # Exercise the mixed catalog before listing, without writing a feed or pinning release copy.
 if terminal['id'] in by_id:
-    assert by_id[terminal['id']] == terminal
+    assert by_id[terminal['id']] == published.get(terminal['id'], terminal)
 else:
     v2('plugins', dict(catalog, plugins=[*catalog['plugins'], terminal]))
 

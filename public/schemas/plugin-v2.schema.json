@@ -6,39 +6,176 @@
   "required":["schema","id","name","version","summary","runtime","license","platforms","adapter","target","management","execution","capabilities","settings","ui"],
   "properties":{
     "schema":{"const":2}, "license":{"const":"official"}, "runtime":{"const":"rutis"},
-    "id":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,51}$"},
-    "version":{"type":"string","maxLength":32,"pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
-    "name":{"allOf":[{"$ref":"#/$defs/text"},{"maxLength":80}]},
+    "id":{
+      "type":"string","pattern":"^[a-z][a-z0-9-]{0,51}$",
+      "not":{"anyOf":[{"pattern":"\\s"},{"pattern":"^(com|lpt)[1-9]$"},{"enum":["registry","downloads","local","managed","constructor","prototype","con","aux","nul","prn"]}]}
+    },
+    "version":{"type":"string","maxLength":32,"pattern":"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$","not":{"pattern":"\\s"}},
+    "name":{"$ref":"#/$defs/text","maxLength":80},
     "summary":{"type":"object","additionalProperties":false,"required":["zh","en"],"properties":{"zh":{"$ref":"#/$defs/text"},"en":{"$ref":"#/$defs/text"}}},
     "platforms":{"type":"array","uniqueItems":true,"minItems":1,"items":{"enum":["linux-x64","linux-arm64","macos-arm64","windows-x64"]}},
-    "adapter":{"enum":["tailnet","magic-packet","proxy","transfer","remote-desktop","terminal-handoff"]},
+    "adapter":{"enum":["tailnet","magic-packet","proxy","transfer","remote-desktop","terminal-handoff","panel"]},
     "target":{},"management":{},"execution":{},"capabilities":{},"settings":{},
-    "ui":{"type":"object","additionalProperties":false,"required":["schema","icon","surfaces"],"properties":{
-      "schema":{"const":2},"icon":{"enum":["layers","network","server","monitor","droplet","terminal"]},"surfaces":{"type":"object"}
-    }}
+    "ui":{
+      "type":"object","additionalProperties":false,"required":["schema","icon","surfaces"],
+      "properties":{
+        "schema":{"const":2},"icon":{"enum":["layers","network","server","monitor","droplet","terminal","puzzle"]},
+        "surfaces":{"type":"object"},
+        "panel":{"$ref":"#/$defs/panel","description":"Panel API 1. Older releases of the six built-in adapters may omit this property."}
+      }
+    }
   },
   "$defs":{
-    "text":{"type":"string","minLength":1,"maxLength":320,"pattern":"^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]).*\\S"},
-    "label":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/text"}}
+    "line":{"type":"string","not":{"pattern":"[\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]"}},
+    "text":{"$ref":"#/$defs/line","maxLength":320,"pattern":"\\S"},
+    "label":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/text"}},
+    "panelLabel":{
+      "type":"array","minItems":2,"maxItems":2,
+      "items":{"$ref":"#/$defs/line","maxLength":512,"pattern":"\\S"}
+    },
+    "key":{
+      "type":"string","pattern":"^[a-z][a-zA-Z0-9_]{0,39}$",
+      "not":{"anyOf":[{"pattern":"\\s"},{"enum":["constructor","prototype","authKey","code","revision","op","id"]}]}
+    },
+    "named":{
+      "type":"array","minItems":1,"maxItems":6,"uniqueItems":true,
+      "items":{
+        "type":"object","additionalProperties":false,"required":["key","label"],
+        "properties":{"key":{"$ref":"#/$defs/key"},"label":{"$ref":"#/$defs/panelLabel"}}
+      }
+    },
+    "i32":{"type":"integer","minimum":-2147483648,"maximum":2147483647},
+    "textarea":{
+      "type":"string","maxLength":2048,
+      "not":{"pattern":"^\\s|\\s$|[\\u0000-\\u0009\\u000b-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]"}
+    },
+    "choice":{"$ref":"#/$defs/line","minLength":1,"maxLength":64,"not":{"pattern":"^\\s|\\s$"}},
+    "when":{
+      "type":"object","additionalProperties":false,"required":["key","equals"],
+      "properties":{
+        "key":{"$ref":"#/$defs/key"},
+        "equals":{"oneOf":[{"type":"boolean"},{"$ref":"#/$defs/i32"},{"$ref":"#/$defs/textarea"}]}
+      }
+    },
+    "field":{
+      "type":"object","unevaluatedProperties":false,
+      "required":["key","type","label","default","restartRequired"],
+      "properties":{
+        "key":{"$ref":"#/$defs/key"},"label":{"$ref":"#/$defs/panelLabel"},
+        "hint":{"$ref":"#/$defs/panelLabel"},"placeholder":{"$ref":"#/$defs/panelLabel"},
+        "required":{"type":"boolean"},"restartRequired":{"type":"boolean"},"when":{"$ref":"#/$defs/when"}
+      },
+      "oneOf":[
+        {"required":["maxLength"],"properties":{
+          "type":{"const":"text"},"maxLength":{"type":"integer","minimum":1,"maximum":256},
+          "default":{"$ref":"#/$defs/line","maxLength":256,"not":{"pattern":"^\\s|\\s$"}}
+        }},
+        {"required":["maxLength"],"properties":{
+          "type":{"const":"textarea"},"maxLength":{"type":"integer","minimum":1,"maximum":2048},
+          "default":{"$ref":"#/$defs/textarea"}
+        }},
+        {"required":["min","max"],"properties":{
+          "type":{"const":"number"},"min":{"$ref":"#/$defs/i32"},"max":{"$ref":"#/$defs/i32"},"default":{"$ref":"#/$defs/i32"}
+        }},
+        {"required":["options"],"properties":{
+          "type":{"const":"select"},"default":{"$ref":"#/$defs/choice"},
+          "options":{
+            "type":"array","minItems":2,"maxItems":32,"uniqueItems":true,
+            "items":{
+              "type":"object","additionalProperties":false,"required":["value","label"],
+              "properties":{"value":{"$ref":"#/$defs/choice"},"label":{"$ref":"#/$defs/panelLabel"}}
+            }
+          }
+        }},
+        {"not":{"required":["placeholder"]},"properties":{"type":{"const":"switch"},"default":{"type":"boolean"}}}
+      ],
+      "allOf":[
+        {"if":{"required":["required"],"properties":{"required":{"const":true}}},"then":{"properties":{"type":{"enum":["text","textarea"]},"default":{"minLength":1}}}},
+        {"if":{"properties":{"key":{"const":"alias"}}},"then":{"properties":{
+          "type":{"const":"text"},"maxLength":{"maximum":64},"default":{"const":""},"restartRequired":{"const":true}
+        }}},
+        {"if":{"properties":{"key":{"const":"autoAccept"}}},"then":{
+          "not":{"required":["when"]},"properties":{"type":{"const":"switch"},"default":{"const":false},"restartRequired":{"const":false}}
+        },"else":{"properties":{"restartRequired":{"const":true}}}}
+      ]
+    },
+    "block":{
+      "type":"object","unevaluatedProperties":false,"required":["kind"],
+      "properties":{
+        "tab":{"$ref":"#/$defs/key"},"when":{"$ref":"#/$defs/when"},
+        "label":{"$ref":"#/$defs/panelLabel"},"hint":{"$ref":"#/$defs/panelLabel"}
+      },
+      "oneOf":[
+        {"required":["label"],"properties":{"kind":{"enum":["heading","login","secret","port","association","open"]}}},
+        {"properties":{"kind":{"enum":["service","delivery","sections"]}}},
+        {"required":["label"],"properties":{"kind":{"const":"note"},"tone":{"enum":["info","warning","error","success"]}}},
+        {"properties":{
+          "kind":{"const":"form"},"keys":{"type":"array","minItems":1,"maxItems":24,"uniqueItems":true,"items":{"$ref":"#/$defs/key"}}
+        }},
+        {"required":["label","source"],"properties":{"kind":{"const":"metric"},"source":{"$ref":"#/$defs/key"},"copy":{"type":"boolean"}}},
+        {"required":["label","source"],"properties":{"kind":{"const":"progress"},"source":{"$ref":"#/$defs/key"}}},
+        {"required":["label","source","columns"],"properties":{
+          "kind":{"enum":["list","table"]},"source":{"$ref":"#/$defs/key"},"columns":{"$ref":"#/$defs/named"}
+        }},
+        {"required":["label","action","confirm"],"properties":{
+          "kind":{"const":"command"},"action":{"$ref":"#/$defs/key"},"confirm":{"$ref":"#/$defs/panelLabel"}
+        }},
+        {"required":["label","value"],"properties":{"kind":{"const":"copy"},"value":{"enum":["dns","ip","endpoint"]}}},
+        {"required":["actions"],"properties":{
+          "kind":{"const":"actions"},"actions":{"type":"array","minItems":1,"maxItems":4,"items":{"enum":["connect","disconnect","logout"]}}
+        }},
+        {"properties":{
+          "kind":{"const":"peers"},"actions":{"type":"array","minItems":1,"maxItems":4,"items":{"enum":["ping","bridge"]}}
+        }}
+      ]
+    },
+    "panel":{
+      "type":"object","additionalProperties":false,"required":["api","blocks"],
+      "properties":{
+        "api":{"const":1},
+        "intro":{"$ref":"#/$defs/panelLabel"},"disableNote":{"$ref":"#/$defs/panelLabel"},"removeNote":{"$ref":"#/$defs/panelLabel"},
+        "tabs":{"$ref":"#/$defs/named"},
+        "fields":{"type":"array","maxItems":24,"uniqueItems":true,"items":{"$ref":"#/$defs/field"}},
+        "blocks":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/block"}},
+        "managed":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/block","not":{"anyOf":[{"required":["actions"]},{"required":["when"]},{"required":["tab"]}]}}}
+      },
+      "if":{"properties":{"blocks":{"contains":{"properties":{"kind":{"const":"form"}}}}}},
+      "then":{"required":["fields"],"properties":{"fields":{"minItems":1}}},
+      "else":{"properties":{"fields":{"maxItems":0}}}
+    },
+    "readOnlyBlock":{"properties":{"kind":{"enum":["heading","note","metric","progress","list","table"]}}},
+    "commonBlock":{"anyOf":[{"$ref":"#/$defs/readOnlyBlock"},{"properties":{"kind":{"const":"form"}}}]},
+    "commonManaged":{"properties":{"managed":{"items":{"$ref":"#/$defs/readOnlyBlock"}}}}
   },
-  "if":{"properties":{"adapter":{"const":"terminal-handoff"}}},
-  "else":{"properties":{
-    "id":{"not":{"const":"neko-terminal"}},
-    "ui":{"properties":{"icon":{"not":{"const":"terminal"}}}}
-  }},
+  "allOf":[
+    {"if":{"properties":{"adapter":{"const":"terminal-handoff"}}},"else":{"properties":{"id":{"not":{"const":"neko-terminal"}}}}},
+    {"if":{"properties":{"adapter":{"const":"transfer"}}},"else":{"properties":{
+      "ui":{"properties":{"panel":{"properties":{"fields":{"items":{"properties":{"key":{"not":{"enum":["alias","autoAccept"]}}}}}}}}}
+    }}}
+  ],
   "oneOf":[
     {"properties":{
       "adapter":{"const":"terminal-handoff"},"id":{"const":"neko-terminal"},"name":{"const":"Neko Terminal"},
       "target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
       "platforms":{"minItems":2,"items":{"enum":["linux-x64","linux-arm64"]}},"capabilities":{"const":["terminal.handoff"]},
       "settings":{"const":{"schema":2,"control":"none"}},
-      "ui":{"const":{"schema":2,"icon":"terminal","surfaces":{"remote":"peer-action"}}}
+      "ui":{"properties":{
+        "icon":{"const":"terminal"},"surfaces":{"const":{"remote":"peer-action"}},
+        "panel":{"$ref":"#/$defs/commonManaged","properties":{
+          "blocks":{"items":{"anyOf":[{"$ref":"#/$defs/commonBlock"},{"properties":{"kind":{"const":"association"}}}]}}
+        }}
+      }}
     }},
     {"properties":{
       "adapter":{"const":"remote-desktop"},"target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
       "capabilities":{"const":["device.discovery","desktop.control","desktop.host","desktop.share"]},
       "settings":{"const":{"schema":2,"control":"desktop"}},
-      "ui":{"properties":{"surfaces":{"const":{"settings":"desktop-options","remote":"peer-action","session":"native-window"}}}}
+      "ui":{"properties":{
+        "icon":{"const":"droplet"},"surfaces":{"const":{"settings":"desktop-options","remote":"peer-action","session":"native-window"}},
+        "panel":{"$ref":"#/$defs/commonManaged","properties":{
+          "blocks":{"items":{"anyOf":[{"$ref":"#/$defs/commonBlock"},{"properties":{"kind":{"const":"open"}}}]}}
+        }}
+      }}
     }},
     {"properties":{
       "adapter":{"const":"transfer"},"target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
@@ -46,24 +183,63 @@
       "settings":{"type":"object","additionalProperties":false,"required":["schema","control","label","hint"],"properties":{
         "schema":{"const":2},"control":{"const":"transfer"},"label":{"$ref":"#/$defs/label"},"hint":{"$ref":"#/$defs/label"}
       }},
-      "ui":{"properties":{"surfaces":{"const":{"settings":"transfer-options","targets":"device-list","inbox":"receive-card","progress":"transfer-status"}}}}
+      "ui":{"properties":{
+        "icon":{"const":"network"},"surfaces":{"const":{"settings":"transfer-options","targets":"device-list","inbox":"receive-card","progress":"transfer-status"}},
+        "panel":{"$ref":"#/$defs/commonManaged","properties":{
+          "blocks":{"items":{"anyOf":[{"$ref":"#/$defs/commonBlock"},{"properties":{"kind":{"const":"service"}}}]}}
+        }}
+      }}
     }},
     {"properties":{
       "adapter":{"const":"tailnet"},"target":{"const":"both"},"management":{"const":["server","local","managed"]},"execution":{"const":"host"},
       "capabilities":{"const":["tailnet.node","tcp.forward"]},
       "settings":{"const":{"schema":2,"control":"udpPort","default":41641,"clientDefault":0,"min":1024,"max":65535,"apply":"reconnect"}},
-      "ui":{"properties":{"surfaces":{"const":{"settings":"tailnet-node"}}}}
+      "ui":{"properties":{
+        "icon":{"const":"layers"},"surfaces":{"const":{"settings":"tailnet-node"}},
+        "panel":{"properties":{
+          "blocks":{"items":{"anyOf":[{"$ref":"#/$defs/commonBlock"},{"properties":{"kind":{"enum":["login","copy","actions","secret","port","peers"]}}}]}},
+          "managed":{"items":{"anyOf":[{"$ref":"#/$defs/readOnlyBlock"},{"properties":{"kind":{"enum":["login","copy","peers"]}}}]}}
+        }}
+      }}
     }},
     {"properties":{
       "adapter":{"const":"magic-packet"},"target":{"const":"server"},"management":{"const":["server"]},"execution":{"const":"ming-agent"},
       "capabilities":{"const":["wol.broadcast"]},
       "settings":{"const":{"schema":2,"control":"udpPort","sender":"ming","default":9,"choices":[9,7],"apply":"nextSend"}},
-      "ui":{"properties":{"surfaces":{"const":{"settings":"wake-form"}}}}
+      "ui":{"properties":{
+        "icon":{"const":"monitor"},"surfaces":{"const":{"settings":"wake-form"}},
+        "panel":{"properties":{
+          "blocks":{"items":{"$ref":"#/$defs/commonBlock"}},
+          "managed":{"items":{"anyOf":[{"$ref":"#/$defs/readOnlyBlock"},{"properties":{"kind":{"const":"delivery"}}}]}}
+        }}
+      }}
     }},
     {"properties":{
       "adapter":{"const":"proxy"},"target":{"const":"both"},"management":{"const":["server","local"]},"execution":{"const":"host"},
       "platforms":{"items":{"enum":["linux-x64","linux-arm64"]}},"capabilities":{"const":["rayfish.rootless","tcp.forward"]},
-      "settings":{"const":{"schema":2,"control":"page"}},"ui":{"properties":{"surfaces":{"const":{"settings":"proxy-page"}}}}
-    }}
+      "settings":{"const":{"schema":2,"control":"page"}},
+      "ui":{"properties":{
+        "icon":{"const":"server"},"surfaces":{"const":{"settings":"proxy-page"}},
+        "panel":{"$ref":"#/$defs/commonManaged","properties":{
+          "blocks":{"items":{"anyOf":[{"$ref":"#/$defs/commonBlock"},{"properties":{"kind":{"const":"sections"}}}]}}
+        }}
+      }}
+    }},
+    {
+      "properties":{
+        "adapter":{"const":"panel"},"target":{"const":"client"},"management":{"const":["local"]},"execution":{"const":"host"},
+        "id":{"not":{"enum":["localsend","neko-terminal","rainremote","rayfish","tailscale","wol"]}},
+        "capabilities":{"enum":[["panel.read"],["panel.read","panel.action"]]},
+        "settings":{"const":{"schema":2,"control":"panel"}},
+        "ui":{"required":["panel"],"properties":{
+          "icon":{"const":"puzzle"},"surfaces":{"const":{"settings":"panel"}},
+          "panel":{"$ref":"#/$defs/commonManaged","properties":{
+            "blocks":{"items":{"anyOf":[{"$ref":"#/$defs/commonBlock"},{"properties":{"kind":{"const":"command"}}}]}}
+          }}
+        }}
+      },
+      "if":{"properties":{"capabilities":{"const":["panel.read"]}}},
+      "then":{"properties":{"ui":{"properties":{"panel":{"properties":{"blocks":{"items":{"$ref":"#/$defs/commonBlock"}}}}}}}}
+    }
   ]
 }
