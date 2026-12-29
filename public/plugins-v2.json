@@ -234,7 +234,7 @@
       "id": "neko-terminal",
       "name": "Neko Terminal",
       "target": "client",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "summary": {
         "zh": "用本机的小橘终端打开虚拟网络中的设备。连接前仍需在小橘终端中完成身份验证。",
         "en": "Open a device on your virtual network in Neko Terminal on this computer. Authentication is still required in Neko Terminal."
@@ -257,6 +257,30 @@
         "icon": "terminal",
         "surfaces": {
           "remote": "peer-action"
+        },
+        "panel": {
+          "blocks": [
+            {
+              "kind": "association",
+              "label": [
+                "检查关联",
+                "Check association"
+              ]
+            }
+          ],
+          "intro": [
+            "仅支持 Linux 桌面（x64 / arm64）。绿色版鸣台也可用：在「设置 → 通用」注册 ming://，在兼容版小橘终端注册 neoko-terminal://。首次使用时，在插件中核对并信任小橘，在小橘中核对并信任鸣台。对方开启共享后，到「远程」选择设备，仍需在小橘终端中配对。",
+            "Linux desktop (x64 / arm64) only. Portable Ming is supported: register ming:// in Settings → General and register neoko-terminal:// in a compatible Neko Terminal app. Verify and trust Neko in the plugin, then verify and trust Ming in Neko. Once sharing is enabled, select the device in Remote and pair in Neko Terminal."
+          ],
+          "disableNote": [
+            "禁用后，「远程」将隐藏小橘终端按钮。重新启用即可恢复，不影响已有配对。",
+            "Hide the Neko Terminal button in Remote until you enable the plugin again. Existing pairings stay intact."
+          ],
+          "removeNote": [
+            "卸载插件并移除「远程」中的小橘终端按钮。不会卸载小橘终端或解除已有配对。",
+            "Remove the plugin and its button in Remote. Neko Terminal and its existing pairings stay on this computer."
+          ],
+          "api": 1
         }
       }
     }
