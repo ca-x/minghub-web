@@ -13,7 +13,7 @@
       "id": "tailscale",
       "name": "Tailscale",
       "target": "both",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "summary": {
         "zh": "独立连接 Tailnet，识别 MagicDNS 名称、探测链路并接入指定的 TCP 服务。",
         "en": "Join a tailnet, recognize MagicDNS names, probe peers and access a shared TCP service."
@@ -44,6 +44,119 @@
         "icon": "layers",
         "surfaces": {
           "settings": "tailnet-node"
+        },
+        "panel": {
+          "blocks": [
+            {
+              "kind": "login",
+              "label": [
+                "在 Tailscale 登录",
+                "Sign in to Tailscale"
+              ]
+            },
+            {
+              "kind": "copy",
+              "value": "dns",
+              "label": [
+                "MagicDNS",
+                "MagicDNS"
+              ]
+            },
+            {
+              "kind": "copy",
+              "value": "ip",
+              "label": [
+                "Tailscale IP",
+                "Tailscale IP"
+              ]
+            },
+            {
+              "kind": "copy",
+              "value": "endpoint",
+              "label": [
+                "TCP",
+                "TCP"
+              ]
+            },
+            {
+              "kind": "secret",
+              "label": [
+                "Auth Key（可选）",
+                "Auth Key (optional)"
+              ],
+              "hint": [
+                "留空使用浏览器登录",
+                "Leave blank to sign in via browser"
+              ]
+            },
+            {
+              "kind": "actions",
+              "actions": [
+                "connect",
+                "disconnect",
+                "logout"
+              ]
+            },
+            {
+              "kind": "port",
+              "label": [
+                "直连端口 · UDP",
+                "Direct port · UDP"
+              ],
+              "hint": [
+                "0 自动 · 1024–65535 · 重新连接后生效",
+                "0 for automatic · 1024–65535 · Applies on reconnect"
+              ]
+            },
+            {
+              "kind": "peers",
+              "actions": [
+                "ping",
+                "bridge"
+              ]
+            }
+          ],
+          "managed": [
+            {
+              "kind": "login",
+              "label": [
+                "在 Tailscale 登录",
+                "Sign in to Tailscale"
+              ]
+            },
+            {
+              "kind": "copy",
+              "value": "dns",
+              "label": [
+                "MagicDNS",
+                "MagicDNS"
+              ]
+            },
+            {
+              "kind": "copy",
+              "value": "ip",
+              "label": [
+                "Tailscale IP",
+                "Tailscale IP"
+              ]
+            },
+            {
+              "kind": "copy",
+              "value": "endpoint",
+              "label": [
+                "TCP",
+                "TCP"
+              ]
+            },
+            {
+              "kind": "peers"
+            }
+          ],
+          "removeNote": [
+            "如需撤销设备，请在 Tailscale 控制台移除。",
+            "Remove the device in the Tailscale console to revoke access."
+          ],
+          "api": 1
         }
       }
     },
