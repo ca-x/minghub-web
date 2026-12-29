@@ -59,7 +59,7 @@
       "id": "wol",
       "name": "Wake-on-LAN",
       "target": "server",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "summary": {
         "zh": "在鸣枢选择一台在线鸣台，由它向所在局域网发送唤醒包。",
         "en": "Choose an online Ming device to send a magic packet on its local network."
@@ -89,6 +89,15 @@
         "icon": "monitor",
         "surfaces": {
           "settings": "wake-form"
+        },
+        "panel": {
+          "blocks": [],
+          "managed": [
+            {
+              "kind": "delivery"
+            }
+          ],
+          "api": 1
         }
       }
     },
