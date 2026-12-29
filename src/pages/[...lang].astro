@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/manrope/index.css'
 import '../style.css'
+import { cnBImage } from '../cnb.mjs'
 export function getStaticPaths() {
   return [undefined,'en'].map(lang => ({params:{lang}}))
 }
@@ -12,7 +13,9 @@ const licenseTitle = text('代码与开源许可','Code and open source licenses
 const sourceRequest = `${repo}/issues/new?title=${encodeURIComponent(text('获取对应源码：软件名称及版本号','Corresponding source: product and version'))}`
 const hub = process.env.HUB_TAG || 'v0.3.43'
 const ming = process.env.MING_TAG || 'ming-v0.1.17'
-const image = `ghcr.io/ca-x/minghub:${hub.slice(1)}`
+const version = hub.slice(1)
+const image = `ghcr.io/ca-x/minghub:${version}`
+const mirror = cnBImage(version)
 const brand = text('鸣枢','MingHub')
 const server = text('鸣枢 MingHub','MingHub')
 const title = text('鸣枢 MingHub · 自建 EasyTier 组网控制台','MingHub · Self-hosted EasyTier console')
@@ -151,15 +154,27 @@ openssl rand -hex 24`
     <section id="deploy"><h2>{text('接入第一台设备','Connect your first device')}</h2>
       <p>{text('用 SHA256SUMS 校验下载包，解压 Linux 包并进入目录。把 et.example.org 换成设备可访问的域名或 IPv4。以下两种方式任选一种。','Verify the archive against SHA256SUMS. Extract the Linux package and enter its directory. Replace et.example.org with a reachable domain or IPv4 address. Choose one method.')}</p>
       <details open><summary>Linux · Bash</summary><pre><code>{direct}</code></pre></details>
-      <details><summary>Docker Compose</summary>
+      <details id="docker"><summary>Docker Compose</summary>
         <p>{text('可联网时直接拉取公开镜像，解压 Linux 包后在同目录运行。','For an online install, pull the public image in the extracted Linux package directory.')}</p>
-        <pre><code>{`docker pull ${image}
+        <div class="command-tools">
+          {mirror && (
+            <div class="registries" role="group" aria-label={text('镜像源','Image registry')}>
+              <label><input type="radio" name="registry" value={image} checked /> GHCR</label>
+              <label><input type="radio" name="registry" value={mirror} /> {text('国内镜像 CNB','CNB (China mirror)')}</label>
+            </div>
+          )}
+          <span role="status"></span>
+          <button type="button" command="--copy" commandfor="docker-command">{text('复制命令','Copy command')}</button>
+        </div>
+        <pre><code id="docker-command">{`docker pull ${image}
 umask 077
 cp -n .env.example .env
 openssl rand -hex 24`}</code></pre>
         <p>{text('离线部署改用下面这组命令。','For offline installs use these commands instead.')}</p>
         <pre><code>{docker}</code></pre>
-        <p>{text(`ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。在线设置 MINGHUB_IMAGE=${image}，离线设置 MINGHUB_IMAGE=minghub:local。`,`For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password. Set MINGHUB_IMAGE=${image} online or MINGHUB_IMAGE=minghub:local offline.`)}</p>
+        <p>{text('ARM64 主机将 amd64 改为 arm64。在 .env 中设置 MINGHUB_HOST 和 MINGHUB_ADMIN_PASSWORD，密码使用刚生成的随机值。','For ARM64 replace amd64 with arm64. In .env set MINGHUB_HOST and MINGHUB_ADMIN_PASSWORD. Use the generated random password.')}</p>
+        <p>{text('在线：','Online: ')}<code id="docker-env">MINGHUB_IMAGE={image}</code></p>
+        <p>{text('离线：','Offline: ')}<code>MINGHUB_IMAGE=minghub:local</code></p>
         <pre><code>docker compose -f compose.yaml -f compose.relay.yaml up -d</code></pre>
       </details>
       <details id="ming-agent">

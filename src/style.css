@@ -58,6 +58,13 @@ details[open] summary::after {content:'−'}
 #deploy details ol + p {margin-top:16px}
 .links {column-gap:32px}
 pre {padding:20px;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:auto;font-size:14px;margin:12px 0}
+#docker pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.command-tools,.registries {display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;font-size:14px}
+.command-tools {margin-top:16px}
+.registries label {display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;accent-color:var(--teal)}
+.command-tools [role=status] {margin-inline-start:auto}
+.command-tools button {color:var(--teal);border:1px solid var(--edge);border-radius:9px;background:var(--surface)}
+@media(max-width:640px){.registries {flex-basis:100%}}
 li {margin-top:16px;max-width:none;overflow-wrap:anywhere}
 footer {margin-top:90px;border-top:1px solid var(--edge)}
 @media(max-width:760px){

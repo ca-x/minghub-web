@@ -93,3 +93,9 @@ docker pull ghcr.io/ca-x/minghub:latest
 免费版支持 50 台已批准设备，专业版支持 200 台，旗舰版不限设备数。同一实例内，一台机器加入多个网络只计一次。[查看当前售价与续费价格](https://ca-x.github.io/minghub-web/#plans)。
 
 [提交问题](https://github.com/ca-x/minghub-web/issues/new)时请附上两端版本、操作系统、部署方式和复现步骤。公开截图和日志前，请遮盖接入链接、二维码、密钥、密码和授权文件内容。
+
+## 国内镜像发布
+
+- 稳定版以 `ghcr.io/ca-x/minghub:X.Y.Z` 为准。发布完成后将同一摘要的完整镜像（linux/amd64 linux/arm64）同步至 `docker.cnb.cool/dot-me/ca-x/minghub:X.Y.Z`，不修改 `latest`。同版摘要冲突或权限错误直接停止。
+- 在 GitHub 组织允许本仓库读取 Actions secret `CNB_TOKEN`，仅授予指定 CNB 仓库镜像读写权限，并允许公开匿名拉取。同步不依赖私有源码凭据。上传后先匿名核对摘要、架构并实际拉取，再刷新 Pages；官网构建还会重新核对，不通过则隐藏国内地址。
+- 失败时无需重发二进制，在 main 上重新运行 `gh workflow run cnb.yml -R ca-x/minghub-web --ref main -f version=0.3.76`（替换为已发布的目标版本）。本地匿名检查：`bash .github/ci/cnb.sh verify 0.3.76`。仅在 Linux amd64 使用已固定校验值的 regctl。

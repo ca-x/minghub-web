@@ -294,6 +294,8 @@ jobs:
         with:
           target: ${{ matrix.target }}
   publish:
+    outputs:
+      version: ${{ steps.hub.outputs.version }}
     environment: ming-source
     if: github.event.action == 'ming-release' && startsWith(github.event.client_payload.tag, 'v')
     needs: [build, pro-client]
@@ -337,6 +339,7 @@ jobs:
             -t "$IMAGE:$RELEASE_TAG" -t "$IMAGE:${RELEASE_TAG#v}" \
             -t "$IMAGE:sha-${SOURCE_SHA:0:7}" -t "$IMAGE:latest" ./runtime
       - name: Publish MingHub release
+        id: hub
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -344,6 +347,7 @@ jobs:
           gh release create "$RELEASE_TAG" -R ca-x/minghub-web --target "$GITHUB_SHA" --latest \
             --title "鸣枢 MingHub · $RELEASE_TAG" --notes 'https://ca-x.github.io/minghub-web/#deploy · Source code archives contain the website only.' \
             minghub-{linux,image}-{amd64,arm64}.tar.gz easytier.bin SHA256SUMS
+          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
   release:
     environment: ming-signing
     permissions:
@@ -465,3 +469,13 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main
+  cnb:
+    needs: publish
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/cnb.yml
+    with:
+      version: ${{ needs.publish.outputs.version }}
+    secrets:
+      CNB_TOKEN: ${{ secrets.CNB_TOKEN }}

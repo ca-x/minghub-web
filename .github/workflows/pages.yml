@@ -50,6 +50,16 @@ jobs:
           echo "MING_TAG=$ming" >> "$GITHUB_ENV"
           urls=$(jq -sc --arg hub "$hub" --arg ming "$ming" '[.[] | select(.tag_name == $hub or .tag_name == $ming) | .assets[]]' "$RUNNER_TEMP/releases.json")
           echo "RELEASE_URLS=$urls" >> "$GITHUB_ENV"
+      - name: Offer the domestic mirror only after anonymous verification
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          version=${HUB_TAG#v}
+          if timeout 140 bash .github/ci/cnb.sh verify "$version"; then
+            echo "CNB_VERIFIED_VERSION=$version" >> "$GITHUB_ENV"
+          else
+            echo '::notice::CNB is not verified for this version; keep the GHCR instructions only.'
+          fi
       - run: npm ci && npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

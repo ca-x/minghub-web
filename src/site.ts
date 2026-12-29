@@ -29,6 +29,38 @@ buttons.forEach(button => button.addEventListener('click', () => {
 
 const product = '720c5505-1636-4263-b218-f66a8863851a'
 const english = root.lang === 'en'
+const command = document.getElementById('docker-command')!
+const config = document.getElementById('docker-env')!
+const feedback = document.querySelector('#docker [role=status]')!
+const original = command.textContent!
+const registries = document.querySelectorAll<HTMLInputElement>('input[name="registry"]')
+for (const radio of registries) {
+  const select = () => {
+    command.textContent = original.replace(registries[0].value, radio.value)
+    config.textContent = `MINGHUB_IMAGE=${radio.value}`
+    feedback.textContent = ''
+  }
+  radio.addEventListener('change', select)
+  if (radio.checked) select()
+}
+let timer: number
+async function copyCommand() {
+  const text = command.textContent!
+  try {
+    await navigator.clipboard.writeText(text)
+    if (text !== command.textContent) return
+    feedback.textContent = english ? 'Copied' : '已复制'
+  } catch {
+    if (text !== command.textContent) return
+    window.getSelection()?.selectAllChildren(command)
+    feedback.textContent = english ? 'Copy manually' : '请手动复制'
+  }
+  clearTimeout(timer)
+  timer = window.setTimeout(() => feedback.textContent = '', 2200)
+}
+if ('CommandEvent' in window) command.addEventListener('command', copyCommand)
+else document.querySelector('#docker button')!.addEventListener('click', copyCommand)
+
 const money = new Intl.NumberFormat(root.lang,{style:'currency', currency:'CNY', minimumFractionDigits:0})
 function amount(cents:number) {
   if (!Number.isSafeInteger(cents) || cents < 0) throw Error('Invalid price')
