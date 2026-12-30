@@ -1,4 +1,5 @@
 ---
+import Walkthrough from '../Walkthrough.astro';
 import '@fontsource-variable/manrope/index.css'
 import '../style.css'
 import { cnBImage } from '../cnb.mjs'
@@ -104,7 +105,9 @@ openssl rand -hex 24`
       </svg>
       <h1>{text('把异地设备连成','Your devices, ')}<span>{text('一个局域网','one network')}</span></h1>
       <p>{intro}</p><a class="cta" href="#download">{text('下载鸣枢与鸣台','Get MingHub and Ming')} <span aria-hidden="true">↓</span></a>
+      <Walkthrough en={en} link />
     </div>
+    <Walkthrough en={en} />
     <section id="product" aria-label={sections.product}>
       <div class="switch flex justify-center">{views.map(([label],index)=><button aria-pressed={index===0?'true':'false'} aria-controls={`shot${index}`}>{label}</button>)}</div>
       {views.map(([label,image,description],index)=><figure id={`shot${index}`} hidden={index!==0}>
@@ -268,6 +271,6 @@ openssl rand -hex 24`}</code></pre>
       </div>
     </section>
   </main>
-  <footer class="flex flex-wrap justify-between"><a href="#">{brand} ↑</a><a href="#license">{licenseTitle}</a><a href={`${repo}/issues`}>{text('反馈问题','Report an issue')} ↗</a></footer>
+  <footer class="flex flex-wrap justify-between"><a href="#">{brand} ↑</a><a href={text('/', '/en/')}>{text('CA-X 主页', 'CA-X home')}</a><a href="#license">{licenseTitle}</a><a href={`${repo}/issues`}>{text('反馈问题','Report an issue')} ↗</a></footer>
   <script src="../site.ts"></script>
 </body></html>

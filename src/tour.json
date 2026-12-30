@@ -1,0 +1,122 @@
+{
+  "title": {
+    "zh": "鸣枢：剪辑室的电脑怎么组网？",
+    "en": "MingHub: Connect the studio Macs"
+  },
+  "duration": 157.458,
+  "chapters": [
+    {
+      "start": 0,
+      "name": {
+        "zh": "审批新电脑",
+        "en": "Approve a Mac"
+      },
+      "lines": [
+        {"start": 2.5, "zh": "工作室新添了一台剪辑电脑，正在申请入网。", "en": "The studio’s new editing Mac is waiting for approval."},
+        {"start": 6.0, "zh": "在设备列表找到 edit-mac，打开「详情」。", "en": "Find edit-mac in the device list and open Details."},
+        {"start": 10.0, "zh": "和同事核对机器 ID，确认是这台电脑。", "en": "Confirm the machine ID with your colleague."},
+        {"start": 14.0, "zh": "机器 ID 一致，再点「批准」。", "en": "If the ID matches, approve the request."},
+        {"start": 16.792, "zh": "鸣枢分配了虚拟 IP。点这里复制地址。", "en": "Copy the virtual IP that MingHub assigned to the Mac."}
+      ]
+    },
+    {
+      "start": 20.583,
+      "name": {
+        "zh": "终端看板",
+        "en": "Activity dashboard"
+      },
+      "lines": [
+        {"start": 20.583, "zh": "鸣台开启负载上报后，去终端看板检查。", "en": "Enable load reporting in Ming, then open the dashboard."},
+        {"start": 24.292, "zh": "一小时后，来看看工作室各台电脑的负载。", "en": "An hour later, check the load across the studio."},
+        {"start": 27.5, "zh": "粘贴刚才的 IP，只看这台剪辑电脑。", "en": "Paste the IP to show just the editing Mac."},
+        {"start": 30.917, "zh": "展开设备，查看最近一小时的 CPU 和内存曲线。", "en": "Expand the row to see an hour of CPU and memory usage."}
+      ]
+    },
+    {
+      "start": 35.333,
+      "name": {
+        "zh": "网络唤醒插件",
+        "en": "Wake-on-LAN"
+      },
+      "lines": [
+        {"start": 35.333, "zh": "要唤醒同一局域网的渲染机，打开插件管理。", "en": "To wake the render PC on the same LAN, open Plugins."},
+        {"start": 39.333, "zh": "专业版和旗舰版管理员能安装 Wake-on-LAN。", "en": "Pro or Ultimate admins can install Wake-on-LAN here."},
+        {"start": 43.333, "zh": "安装完成，点「管理」选择发包设备。", "en": "Choose Manage to set which device sends the packet."},
+        {"start": 46.417, "zh": "用管理员账号登录鸣台，并让它保持在线。", "en": "Sign in to Ming as the plugin admin and stay online."},
+        {"start": 50.125, "zh": "选与渲染机在同一局域网的 edit-mac。", "en": "Choose edit-mac. It shares the render PC’s local network."},
+        {"start": 53.625, "zh": "这里用默认的 UDP 端口 9，保存设置。", "en": "Keep UDP port 9 and save the settings."},
+        {"start": 56.708, "zh": "填入渲染机有线网卡的 MAC 地址，发送唤醒包。", "en": "Enter the render PC’s Ethernet MAC and send the packet."},
+        {"start": 61.125, "zh": "鸣台已发包。回到看板确认渲染机是否上线。", "en": "Ming sent the packet. Check the dashboard for the PC."},
+        {"start": 65.208, "zh": "搜索 render-01，确认状态变为「在线」。", "en": "Search for render-01. The dashboard now shows it online."}
+      ]
+    },
+    {
+      "start": 68.917,
+      "name": {
+        "zh": "网络拓扑",
+        "en": "Network paths"
+      },
+      "lines": [
+        {"start": 68.917, "zh": "两台电脑怎么连接？打开「网络拓扑」。", "en": "Open Network topology to check how the Macs connect."},
+        {"start": 72.417, "zh": "以 studio-imac 为观察设备，点「查看流向」。", "en": "Choose studio-imac as the observer and view traffic paths."},
+        {"start": 75.833, "zh": "实线表示直连。虚线标出下一跳关系。", "en": "Solid lines show direct links. Dashes mark the next hop."}
+      ]
+    },
+    {
+      "start": 80.25,
+      "name": {
+        "zh": "鸣台连接状态",
+        "en": "Ming desktop"
+      },
+      "lines": [
+        {"start": 80.25, "zh": "换到鸣台，在「连接」页查看本机地址和收发速度。", "en": "Ming shows the local address and transfer rates."},
+        {"start": 84.25, "zh": "专业版及以上还能复制本机的 Magic DNS 域名。", "en": "On Pro or Ultimate, copy the local Magic DNS name."},
+        {"start": 88.042, "zh": "右边能看到 NAS 是直连，笔记本则走中继。", "en": "The NAS connects directly. The laptop uses a relay."}
+      ]
+    },
+    {
+      "start": 91.958,
+      "name": {
+        "zh": "服务穿透与权限",
+        "en": "Tunnels and roles"
+      },
+      "lines": [
+        {"start": 91.958, "zh": "剪辑师还要看渲染进度，打开「服务穿透」。", "en": "Open Service tunnels to reach the render queue."},
+        {"start": 95.25, "zh": "这条规则把渲染机的网页映射到剪辑电脑上。", "en": "This rule opens the render dashboard on the editing Mac."},
+        {"start": 99.25, "zh": "谁能改这些规则？在工作区里管理成员。", "en": "Control access to these settings in Workspace members."},
+        {"start": 102.75, "zh": "给剪辑组只读权限，方便他们查看设备状态。", "en": "Give the editors read-only access to monitor the network."}
+      ]
+    },
+    {
+      "start": 106.542,
+      "name": {
+        "zh": "鸣枢 AI 设置",
+        "en": "AI settings"
+      },
+      "lines": [
+        {"start": 106.542, "zh": "打开 Ming Agent，先检查工作区的 AI 设置。", "en": "Open Ming Agent to review the workspace AI settings."},
+        {"start": 109.75, "zh": "管理员点右上角的「AI 设置」。", "en": "Admins can open AI settings at the top right."},
+        {"start": 113.167, "zh": "专业版或旗舰版开启工作区开关，再添加提供商。", "en": "On Pro or Ultimate, enable the workspace and add a provider."},
+        {"start": 117.458, "zh": "可选 AIMux 预设，也可以接入自定义接口。", "en": "Choose an AIMux preset or use your own API endpoint."},
+        {"start": 121.458, "zh": "填写模型和密钥后可测试连接。测试可能计费。", "en": "Test the model and key before saving. Charges may apply."},
+        {"start": 125.667, "zh": "鸣台连接鸣枢的 AI 网关，不需要填模型密钥。", "en": "Ming uses the hub gateway, not the provider’s API key."},
+        {"start": 129.875, "zh": "能用这个地址登录，就不用再映射 AI 端口。", "en": "If Ming can sign in here, no extra AI port is needed."}
+      ]
+    },
+    {
+      "start": 133.958,
+      "name": {
+        "zh": "与设备对话",
+        "en": "Chat with devices"
+      },
+      "lines": [
+        {"start": 133.958, "zh": "设备在本机授权后，回到对话，用 @ 选择它。", "en": "With local consent, pick a device with @ in the chat."},
+        {"start": 137.542, "zh": "选择 edit-mac，查看它能用哪些执行器。", "en": "Choose edit-mac to see which agents it can run."},
+        {"start": 141.042, "zh": "可用内置执行器，也能选已检测到的 Codex。", "en": "Use Ming Agent or a detected executor such as Codex."},
+        {"start": 145.042, "zh": "想核对所有设备的虚拟 IP，改选 @all。", "en": "Choose @all to check virtual IPs across the network."},
+        {"start": 148.833, "zh": "群发只查询虚拟 IP 快照，不执行远程命令。", "en": "Group queries read virtual IPs only, not remote commands."},
+        {"start": 153.042, "zh": "三台电脑分别回报了地址，剪辑机是 10.66.0.19。", "en": "Three devices replied. The editing Mac is at 10.66.0.19."}
+      ]
+    }
+  ]
+}
