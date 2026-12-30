@@ -1,4 +1,5 @@
 ---
+import Highlights from '../Highlights.astro';
 import Walkthrough from '../Walkthrough.astro';
 import '@fontsource-variable/manrope/index.css'
 import '../style.css'
@@ -103,6 +104,7 @@ openssl rand -hex 24`
       <svg class="mesh" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
         {Array.from({length:23},(_,index)=><path d={`M-20 ${80+index*14} C220 ${400-index*15} 270 ${90+index*18} 620 430 S1090 ${index*12} 1460 ${260-index*9}`}/>)}
       </svg>
+      <a class="font-bold text-[var(--teal)]" href="#whats-new">{text('新功能 · Ming Drive、智能分流与 AI 网关 ↓','What’s new · Ming Drive, app routing and AI gateway ↓')}</a>
       <h1>{text('把异地设备连成','Your devices, ')}<span>{text('一个局域网','one network')}</span></h1>
       <p>{intro}</p><a class="cta" href="#download">{text('下载鸣枢与鸣台','Get MingHub and Ming')} <span aria-hidden="true">↓</span></a>
       <Walkthrough en={en} link />
@@ -115,6 +117,7 @@ openssl rand -hex 24`
         <figcaption><p>{description}</p><small>{text('演示数据 · 点击截图放大','Sample data · Open image to enlarge')}</small></figcaption>
       </figure>)}
     </section>
+    <Highlights en={en} ming={ming} />
     <section id="compare"><h2>{text('哪种组网方式适合你？','Who runs your network?')}</h2>
       <p>{text('鸣枢运行在你自己的 Linux 服务器上，设备可以使用鸣台或兼容的 EasyTier 官方客户端。点击产品名查看各自的部署方式。','MingHub runs on your Linux server. Connect using Ming or a compatible EasyTier client. Select a product to read its documentation.')}</p>
       {alternatives.map(([name,url,control,usage])=><div class="line"><a href={url}>{name} ↗</a><strong>{control}</strong><p>{usage}</p></div>)}
@@ -126,7 +129,7 @@ openssl rand -hex 24`
           <output data-tier={index+1}>{index===0?'¥0':text('请在控制台查看价格','Check price in the console')}</output>
         </article>)}
       </div>
-      <p>{text('社区插件不限套餐。Wake-on-LAN、Tailscale 和 Rayfish 等官方插件需要有效的专业版或旗舰版。','Community plugins are available on every plan. Official plugins such as Wake-on-LAN, Tailscale and Rayfish require an active Professional or Ultimate plan.')}</p>
+      <p>{text('社区插件不限套餐。Ming Drive、Tailscale 和 Rayfish 等官方插件需要有效的专业版或旗舰版。','Community plugins are available on every plan. Official plugins such as Ming Drive, Tailscale and Rayfish require an active Professional or Ultimate plan.')}</p>
       <div class="links flex flex-wrap">
         <a href="#ming-agent">{text('Ming Agent · 任务委派与自定义模型','Ming Agent · Delegation and custom models')} ↓</a>
         <a href="#rainremote">{text('RainRemote · 远程桌面','RainRemote · Remote desktop')} ↓</a>
@@ -182,9 +185,9 @@ openssl rand -hex 24`}</code></pre>
       </details>
       <details id="ming-agent">
         <summary>{text('Ming Agent：怎样委派文本任务、使用自定义模型？','Ming Agent: How do I delegate text tasks and use a custom model?')}</summary>
-        <p>{text('先停机备份数据库和配置，升级到鸣枢 0.3.72，再升级到鸣台 0.1.49。Ming Agent 已内置，默认关闭，需要含授权项 4001 的有效专业版或旗舰版授权。升级软件不会给旧授权增加此项。','Stop the server and back up its database and configuration. Install MingHub 0.3.72 first, then Ming 0.1.49. Ming Agent is built in and off by default. It requires an active Professional or Ultimate license with entitlement 4001. Updating the software does not add this entitlement to an existing license.')}</p>
+        <p>{text('先停机备份数据库和配置，升级到鸣枢 0.3.79+，再升级到鸣台 0.1.54+。Ming Agent 已内置，默认关闭，需要含授权项 4001 的有效专业版或旗舰版授权。升级软件不会给旧授权增加此项。','Stop the server and back up its database and configuration. Install MingHub 0.3.79+ first, then Ming 0.1.54+. Ming Agent is built in and off by default. It requires an active Professional or Ultimate license with entitlement 4001. Updating the software does not add this entitlement to an existing license.')}</p>
         <ol>
-          <li>{text('在服务器上将 MINGHUB_PUBLIC_URL 设为鸣台登录用的完整 HTTPS 地址（含路径前缀）。若要使用鸣枢 AI，再设置 MINGHUB_AI_BASE_URL、MINGHUB_AI_MODEL 和 MINGHUB_AI_API_KEY。重启鸣枢。','Set MINGHUB_PUBLIC_URL on the server to the full HTTPS sign-in URL used by Ming, including any path prefix. For MingHub AI, also set MINGHUB_AI_BASE_URL, MINGHUB_AI_MODEL and MINGHUB_AI_API_KEY. Restart MingHub.')}</li>
+          <li>{text('在「个人设置 → Ming Agent」添加并测试模型提供商，选为默认。将「鸣台 AI 接入地址」设为客户端能访问的鸣枢 HTTPS 地址，保留反向代理的路径前缀。只需映射鸣枢的 HTTPS 入口，不必公开模型服务端口。','In Personal settings → Ming Agent, add and test a provider and set it as default. Set the Ming AI endpoint to a reachable MingHub HTTPS URL, including any reverse proxy prefix. Expose only the hub’s HTTPS endpoint, not the model service port.')}</li>
           <li>{text('管理员或工作区所有者在 Web「个人设置」开启 Ming Agent。仅同一账号、同一虚拟网络内的在线设备可参与。每台鸣台都要在「设置 → 账号 → Ming Agent」允许本次会话与鸣枢交互。','An administrator or workspace owner enables Ming Agent in Personal settings on the web. Only online devices on the same account and virtual network can participate. On each desktop, open Settings → Account → Ming Agent and allow Ming to interact with the hub for this session.')}</li>
         </ol>
         <h3 class="mt-4">{text('在鸣台配置自定义模型（可选）','Set up a custom model in Ming (optional)')}</h3>

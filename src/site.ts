@@ -15,7 +15,7 @@ function openGuide(hash: string) {
 }
 openGuide(location.hash)
 window.addEventListener('hashchange', () => openGuide(location.hash))
-document.querySelectorAll<HTMLAnchorElement>('#plans a[href^="#"]').forEach(link => {
+document.querySelectorAll<HTMLAnchorElement>('#plans a[href^="#"], #whats-new a[href^="#"]').forEach(link => {
   link.onclick = () => openGuide(link.hash)
 })
 
