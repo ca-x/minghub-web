@@ -482,6 +482,228 @@
           "api": 1
         }
       }
+    },
+    {
+      "schema": 2,
+      "id": "drive",
+      "name": "Ming Drive",
+      "version": "2.0.1",
+      "summary": {
+        "zh": "为虚拟网中的一个目录管理加密 WebDAV 共享。默认只读，监听需要宿主提供受监督的服务套接字。",
+        "en": "Manage one encrypted WebDAV folder on a virtual network. Read-only by default. Serving requires a supervised host socket."
+      },
+      "runtime": "rutis",
+      "license": "official",
+      "platforms": [
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "adapter": "panel",
+      "target": "client",
+      "management": [
+        "local"
+      ],
+      "execution": "host",
+      "capabilities": [
+        "panel.read",
+        "panel.action"
+      ],
+      "settings": {
+        "schema": 2,
+        "control": "panel"
+      },
+      "ui": {
+        "schema": 2,
+        "icon": "puzzle",
+        "surfaces": {
+          "settings": "panel"
+        },
+        "panel": {
+          "api": 1,
+          "intro": [
+            "保存目录和本机虚拟 IPv4，刷新数据后授权启动。需要鸣台 Linux 客户端的受监管 TUN 服务支持。",
+            "Save a folder and your virtual IPv4, refresh, then approve startup. Requires supervised TUN services in Ming for Linux."
+          ],
+          "disableNote": [
+            "停用会断开连接。要取消此目录的授权，请先撤销共享。",
+            "Disabling disconnects clients. Revoke first to remove the folder approval."
+          ],
+          "removeNote": [
+            "移除插件不会删除共享目录里的文件。",
+            "Removing the plugin does not delete files in the shared folder."
+          ],
+          "fields": [
+            {
+              "key": "directory",
+              "type": "text",
+              "default": "",
+              "maxLength": 256,
+              "restartRequired": true,
+              "label": [
+                "共享目录的绝对路径",
+                "Absolute folder path"
+              ],
+              "hint": [
+                "请选择只存放共享文件的现有目录。不接受链接、主目录或插件目录。",
+                "Choose an existing, dedicated folder. No links, home or plugin directories."
+              ]
+            },
+            {
+              "key": "address",
+              "type": "text",
+              "default": "",
+              "maxLength": 15,
+              "restartRequired": true,
+              "label": [
+                "本机虚拟网 IPv4",
+                "Local virtual IPv4"
+              ],
+              "hint": [
+                "填写鸣台中本机的私有 IPv4 或 100.64.0.0/10 地址，不填对方地址。",
+                "Use this device's private or 100.64.0.0/10 address in Ming, not the client's address."
+              ]
+            },
+            {
+              "key": "port",
+              "type": "number",
+              "min": 1024,
+              "max": 65535,
+              "default": 8443,
+              "restartRequired": true,
+              "label": [
+                "HTTPS 端口",
+                "HTTPS port"
+              ]
+            },
+            {
+              "key": "writable",
+              "type": "switch",
+              "default": false,
+              "restartRequired": true,
+              "label": [
+                "允许写入和删除",
+                "Allow writes and deletion"
+              ],
+              "hint": [
+                "关闭时只能列目录和下载。更改配置前请先撤销旧授权。",
+                "Off permits listing and downloading only. Revoke the old approval before editing settings."
+              ]
+            }
+          ],
+          "blocks": [
+            {
+              "kind": "form"
+            },
+            {
+              "kind": "metric",
+              "label": [
+                "共享状态",
+                "Share status"
+              ],
+              "source": "state"
+            },
+            {
+              "kind": "note",
+              "tone": "warning",
+              "label": [
+                "这里验证共享口令，不验证鸣台设备身份。能到达此地址并持有口令的客户端都能访问。",
+                "Access requires the share passphrase, not a verified Ming device identity. Anyone with the passphrase and a route can connect."
+              ]
+            },
+            {
+              "kind": "command",
+              "action": "startTunRead",
+              "when": {
+                "key": "writable",
+                "equals": false
+              },
+              "label": [
+                "启动只读共享",
+                "Start read-only share"
+              ],
+              "confirm": [
+                "允许持有口令的人列出和下载此目录的文件？服务仅在当前授权和虚拟网络有效时运行。",
+                "Allow passphrase holders to list and download files? Sharing stops on loss of authorization or network."
+              ]
+            },
+            {
+              "kind": "command",
+              "action": "startTunWrite",
+              "when": {
+                "key": "writable",
+                "equals": true
+              },
+              "label": [
+                "启用读写并启动共享",
+                "Start read/write share"
+              ],
+              "confirm": [
+                "持有口令的人将能读取、新建、覆盖和删除文件。确认替换原授权并允许读写？",
+                "Passphrase holders can read, create, overwrite and delete files. Replace the old grant and allow writes?"
+              ]
+            },
+            {
+              "kind": "command",
+              "action": "stopTun",
+              "label": [
+                "停止并撤销共享",
+                "Stop and revoke access"
+              ],
+              "confirm": [
+                "停止当前共享并作废口令？不会删除目录内的文件。",
+                "Stop sharing and invalidate the passphrase? Files in the folder are kept."
+              ]
+            },
+            {
+              "kind": "heading",
+              "label": [
+                "连接 WebDAV 客户端",
+                "Connect a WebDAV client"
+              ]
+            },
+            {
+              "kind": "metric",
+              "label": [
+                "计划地址（仅监听时可用）",
+                "Endpoint (only while listening)"
+              ],
+              "source": "endpoint",
+              "copy": true
+            },
+            {
+              "kind": "note",
+              "label": [
+                "在支持 HTTPS 的 WebDAV 客户端中填写上方地址，用户名为 ming。先通过可信渠道核对本次证书，再从本机私密文件读取口令。",
+                "Enter the endpoint in an HTTPS WebDAV client as ming. Verify the session certificate over a trusted channel before reading the passphrase from the local private file."
+              ]
+            },
+            {
+              "kind": "metric",
+              "label": [
+                "会话证书文件",
+                "Session certificate file"
+              ],
+              "source": "certificateFile",
+              "copy": true
+            },
+            {
+              "kind": "metric",
+              "label": [
+                "本机口令文件（请勿转发）",
+                "Local passphrase file (do not forward)"
+              ],
+              "source": "credentialFile"
+            },
+            {
+              "kind": "note",
+              "label": [
+                "每次服务启动都会换证书和口令。请勿关闭证书验证，或把口令写入地址和设置。",
+                "The certificate and passphrase change on every service start. Never disable TLS verification or put credentials in URLs or settings."
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
