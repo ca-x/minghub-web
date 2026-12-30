@@ -487,7 +487,7 @@
       "schema": 2,
       "id": "drive",
       "name": "Ming Drive",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "summary": {
         "zh": "为虚拟网中的一个目录管理加密 WebDAV 共享。默认只读，监听需要宿主提供受监督的服务套接字。",
         "en": "Manage one encrypted WebDAV folder on a virtual network. Read-only by default. Serving requires a supervised host socket."
@@ -496,7 +496,9 @@
       "license": "official",
       "platforms": [
         "linux-x64",
-        "linux-arm64"
+        "linux-arm64",
+        "windows-x64",
+        "macos-arm64"
       ],
       "adapter": "panel",
       "target": "client",
@@ -521,8 +523,8 @@
         "panel": {
           "api": 1,
           "intro": [
-            "保存目录和本机虚拟 IPv4，刷新数据后授权启动。需要鸣台 Linux 客户端的受监管 TUN 服务支持。",
-            "Save a folder and your virtual IPv4, refresh, then approve startup. Requires supervised TUN services in Ming for Linux."
+            "保存目录和本机虚拟 IPv4，刷新数据后授权启动。需要鸣台桌面版 0.1.55+ 的受监管 TUN 服务支持。",
+            "Save a folder and your virtual IPv4, refresh, then approve startup. Requires supervised TUN services in Ming desktop 0.1.55+."
           ],
           "disableNote": [
             "停用会断开连接。要取消此目录的授权，请先撤销共享。",
