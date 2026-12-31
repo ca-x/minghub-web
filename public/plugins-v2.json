@@ -272,7 +272,7 @@
       "id": "localsend",
       "name": "LocalSend",
       "target": "client",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "summary": {
         "zh": "与附近及虚拟网络中的 LocalSend 设备互发文本、图片和文件，无需另装应用。",
         "en": "Exchange text, pictures and files with LocalSend devices on LAN and virtual networks."
