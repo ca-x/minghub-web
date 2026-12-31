@@ -172,10 +172,10 @@
       "id": "wol",
       "name": "Wake-on-LAN",
       "target": "server",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "summary": {
-        "zh": "在鸣枢选择一台在线鸣台，由它向所在局域网发送唤醒包。",
-        "en": "Choose an online Ming device to send a magic packet on its local network."
+        "zh": "在鸣枢「插件管理 → 已安装 → Wake-on-LAN」展开「插件设置」，选择与目标设备同一局域网的在线鸣台并保存，再发送唤醒包。",
+        "en": "In MingHub, go to Plugin management → Installed → Wake-on-LAN. Open Plugin settings, select an online Ming sender on the target LAN and save before sending."
       },
       "settings": {
         "control": "udpPort",
