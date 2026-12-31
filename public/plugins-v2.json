@@ -621,7 +621,7 @@
       "id": "rayfish",
       "name": "Rayfish",
       "target": "both",
-      "version": "2.1.2",
+      "version": "2.3.0",
       "summary": {
         "zh": "通过本机代理或 TCP 转发访问 .ray 设备，不修改系统 DNS。仅限 Linux x64 / arm64 普通用户。",
         "en": "Reach .ray devices via local proxies or TCP forwards without changing system DNS. Linux x64 / arm64, non-root only."
@@ -942,7 +942,19 @@
               "when": "live"
             }
           ],
-          "api": 1
+          "api": 2,
+          "components": {
+            "schema": 1,
+            "worker": {
+              "runtime": "process",
+              "protocol": "ming.plugin.v2",
+              "version": "2.3.0"
+            },
+            "ui": {
+              "runtime": "nsh",
+              "api": "1.0"
+            }
+          }
         }
       }
     },
