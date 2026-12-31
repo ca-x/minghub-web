@@ -13,7 +13,7 @@
       "id": "tailscale",
       "name": "Tailscale",
       "target": "both",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "summary": {
         "zh": "独立连接 Tailnet，识别 MagicDNS 名称、探测链路并接入指定的 TCP 服务。",
         "en": "Join a tailnet, recognize MagicDNS names, probe peers and access a shared TCP service."
@@ -155,6 +155,254 @@
           "removeNote": [
             "如需撤销设备，请在 Tailscale 控制台移除。",
             "Remove the device in the Tailscale console to revoke access."
+          ],
+          "web": [
+            {
+              "kind": "row",
+              "children": [
+                {
+                  "kind": "copy",
+                  "source": "dns"
+                },
+                {
+                  "kind": "copy",
+                  "source": "ip",
+                  "label": [
+                    "复制",
+                    "Copy"
+                  ]
+                },
+                {
+                  "kind": "field",
+                  "key": "authKey",
+                  "when": "inactive",
+                  "label": [
+                    "Auth Key（可选）",
+                    "Auth Key (optional)"
+                  ]
+                },
+                {
+                  "kind": "button",
+                  "op": "connect",
+                  "label": [
+                    "连接",
+                    "Connect"
+                  ],
+                  "when": "inactive",
+                  "variant": "primary"
+                },
+                {
+                  "kind": "login",
+                  "label": [
+                    "在 Tailscale 登录",
+                    "Sign in to Tailscale"
+                  ]
+                },
+                {
+                  "kind": "button",
+                  "op": "disconnect",
+                  "label": [
+                    "断开",
+                    "Disconnect"
+                  ],
+                  "when": "active"
+                },
+                {
+                  "kind": "button",
+                  "op": "logout",
+                  "label": [
+                    "注销节点",
+                    "Log out node"
+                  ],
+                  "when": "live",
+                  "variant": "ghost"
+                }
+              ]
+            },
+            {
+              "kind": "text",
+              "label": [
+                "留空使用浏览器登录",
+                "Leave blank to sign in via browser"
+              ],
+              "when": "secureIdle"
+            },
+            {
+              "kind": "text",
+              "label": [
+                "使用 HTTPS 才能输入 Auth Key",
+                "Use HTTPS to enter an Auth Key"
+              ],
+              "when": "insecureIdle"
+            },
+            {
+              "kind": "details",
+              "label": [
+                "设备",
+                "Peers"
+              ],
+              "source": "total",
+              "when": "peers",
+              "children": [
+                {
+                  "kind": "repeat",
+                  "source": "peers",
+                  "children": [
+                    {
+                      "kind": "row",
+                      "children": [
+                        {
+                          "kind": "value",
+                          "source": "peerName"
+                        },
+                        {
+                          "kind": "copy",
+                          "source": "peerIp"
+                        },
+                        {
+                          "kind": "button",
+                          "op": "ping",
+                          "label": [
+                            "探测",
+                            "Probe"
+                          ],
+                          "offline": [
+                            "离线",
+                            "Offline"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "details",
+              "label": [
+                "插件设置 · UDP",
+                "Plugin settings · UDP"
+              ],
+              "source": "port",
+              "children": [
+                {
+                  "kind": "row",
+                  "children": [
+                    {
+                      "kind": "field",
+                      "key": "port",
+                      "label": [
+                        "直连端口 · UDP",
+                        "Direct port · UDP"
+                      ]
+                    },
+                    {
+                      "kind": "button",
+                      "op": "save",
+                      "label": [
+                        "保存",
+                        "Save"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "text",
+                  "label": [
+                    "41641–41644 · 重新连接后生效",
+                    "41641–41644 · Applies on reconnect"
+                  ],
+                  "when": "lazycat"
+                },
+                {
+                  "kind": "text",
+                  "label": [
+                    "1024–65535 · 重新连接后生效",
+                    "1024–65535 · Applies on reconnect"
+                  ],
+                  "when": "standard"
+                },
+                {
+                  "kind": "row",
+                  "children": [
+                    {
+                      "kind": "text",
+                      "label": [
+                        "配置或在线状态已变化，请刷新后再试。",
+                        "Configuration or availability changed. Refresh before retrying."
+                      ]
+                    },
+                    {
+                      "kind": "button",
+                      "op": "reset",
+                      "label": [
+                        "载入最新设置",
+                        "Load latest settings"
+                      ]
+                    }
+                  ],
+                  "when": "conflict"
+                }
+              ]
+            },
+            {
+              "kind": "details",
+              "label": [
+                "鸣枢托管",
+                "Managed by MingHub"
+              ],
+              "source": "assigned",
+              "children": [
+                {
+                  "kind": "text",
+                  "label": [
+                    "使用相同管理员账号登录桌面鸣台。下发后自动安装，首次需在鸣台完成登录。",
+                    "Sign in to desktop Ming as this owner. The managed node installs automatically. Complete sign-in on Ming."
+                  ]
+                },
+                {
+                  "kind": "repeat",
+                  "source": "agents",
+                  "children": [
+                    {
+                      "kind": "row",
+                      "children": [
+                        {
+                          "kind": "value",
+                          "source": "agentName"
+                        },
+                        {
+                          "kind": "value",
+                          "source": "agentState",
+                          "offline": [
+                            "离线",
+                            "Offline"
+                          ]
+                        },
+                        {
+                          "kind": "button",
+                          "op": "assign",
+                          "label": [
+                            "下发",
+                            "Assign"
+                          ],
+                          "when": "available"
+                        },
+                        {
+                          "kind": "button",
+                          "op": "revoke",
+                          "label": [
+                            "撤回",
+                            "Withdraw"
+                          ],
+                          "when": "assigned"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
           ],
           "api": 1
         }
