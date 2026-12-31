@@ -224,7 +224,7 @@
       "id": "rayfish",
       "name": "Rayfish",
       "target": "both",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "summary": {
         "zh": "通过本机代理或 TCP 转发访问 .ray 设备，不修改系统 DNS。仅限 Linux x64 / arm64 普通用户。",
         "en": "Reach .ray devices via local proxies or TCP forwards without changing system DNS. Linux x64 / arm64, non-root only."
