@@ -1,5 +1,7 @@
 # V2 插件面板 · Panel API 1
 
+[选项发现与快照协议 · Options v1](PLUGIN-OPTIONS.md)
+
 [清单 Schema](public/schemas/plugin-v2.schema.json) · [配置快照 Schema](public/schemas/options-v2.schema.json) · [原有适配器](PLUGINS.md) · [签名与发布](PLUGIN-SIGNING.md)
 
 新版本把界面描述放在 `ui.panel`，宿主只渲染已知组件。原有六类适配器已发行的清单可以没有 `panel`；不要修改历史附件。新清单必须提供面板。兼容的升级可以独立发行，不必替换宿主内置的引导版本或包摘要。更新以宿主支持的协议、签名索引和发行包校验为准，公开目录、示例和 Schema 都不授予执行权限。

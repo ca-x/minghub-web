@@ -65,8 +65,9 @@ class ExtensionTests(unittest.TestCase):
             for mismatch in ({"host": "other"}, {"api": "2.0"}):
                 with self.assertRaises(ValueError):
                     validate(extension=ext | mismatch)
-            with self.assertRaises(ValueError):
-                validate(files=files + [{"path": "bundle.js.map", "kind": "map"}])
+            for name in ("bundle.js.map", "ext/src/lib.rs", "plugin.nshm", "plugin.dll", "libplugin.so", "worker"):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    validate(files=files + [{"path": name, "kind": "source"}])
             with self.assertRaises(ValueError):
                 validate(minRuntime="0.11.0")
 

@@ -137,6 +137,7 @@
         "tabs":{"$ref":"#/$defs/named"},
         "fields":{"type":"array","maxItems":24,"uniqueItems":true,"items":{"$ref":"#/$defs/field"}},
         "blocks":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/block"}},
+        "web":{"type":"array","description":"Options v1: server-only, compact UTF-8 JSON up to 8192 bytes. Render only recognized nodes, never executable markup.","items":{"type":"object","required":["kind"],"properties":{"kind":{"type":"string"}}}},
         "managed":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/block","not":{"anyOf":[{"required":["actions"]},{"required":["when"]},{"required":["tab"]}]}}}
       },
       "if":{"properties":{"blocks":{"contains":{"properties":{"kind":{"const":"form"}}}}}},
@@ -148,6 +149,7 @@
     "commonManaged":{"properties":{"managed":{"items":{"$ref":"#/$defs/readOnlyBlock"}}}}
   },
   "allOf":[
+    {"if":{"properties":{"management":{"contains":{"const":"server"}}}},"else":{"properties":{"ui":{"properties":{"panel":{"not":{"required":["web"]}}}}}}},
     {"if":{"properties":{"adapter":{"const":"terminal-handoff"}}},"else":{"properties":{"id":{"not":{"const":"neko-terminal"}}}}},
     {"if":{"properties":{"adapter":{"const":"transfer"}}},"else":{"properties":{
       "ui":{"properties":{"panel":{"properties":{"fields":{"items":{"properties":{"key":{"not":{"enum":["alias","autoAccept"]}}}}}}}}}
