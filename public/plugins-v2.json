@@ -420,7 +420,7 @@
       "id": "wol",
       "name": "Wake-on-LAN",
       "target": "server",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "summary": {
         "zh": "在鸣枢「插件管理 → 已安装 → Wake-on-LAN」展开「插件设置」，选择与目标设备同一局域网的在线鸣台并保存，再发送唤醒包。",
         "en": "In MingHub, go to Plugin management → Installed → Wake-on-LAN. Open Plugin settings, select an online Ming sender on the target LAN and save before sending."
@@ -456,6 +456,155 @@
           "managed": [
             {
               "kind": "delivery"
+            }
+          ],
+          "web": [
+            {
+              "kind": "details",
+              "label": [
+                "插件设置 · UDP",
+                "Plugin settings · UDP"
+              ],
+              "source": "port",
+              "expand": "unselected",
+              "children": [
+                {
+                  "kind": "text",
+                  "label": [
+                    "选择与待唤醒设备同一局域网的在线鸣台。列表为空时，请用部署管理员账号登录鸣台并保持运行。",
+                    "Choose an online Ming device on the target LAN. If none appear, sign in to Ming as the deployment owner and keep it running."
+                  ]
+                },
+                {
+                  "kind": "field",
+                  "key": "agent",
+                  "label": [
+                    "发包鸣台",
+                    "Sender"
+                  ],
+                  "placeholder": [
+                    "选择在线鸣台",
+                    "Select online Ming"
+                  ]
+                },
+                {
+                  "kind": "row",
+                  "children": [
+                    {
+                      "kind": "field",
+                      "key": "port",
+                      "label": [
+                        "广播端口 · UDP",
+                        "Broadcast port · UDP"
+                      ]
+                    },
+                    {
+                      "kind": "button",
+                      "op": "save",
+                      "label": [
+                        "保存",
+                        "Save"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "text",
+                  "label": [
+                    "支持 UDP 7 或 9",
+                    "Use UDP 7 or 9"
+                  ]
+                },
+                {
+                  "kind": "row",
+                  "children": [
+                    {
+                      "kind": "text",
+                      "label": [
+                        "配置或在线状态已变化，请刷新后再试。",
+                        "Configuration or availability changed. Refresh before retrying."
+                      ]
+                    },
+                    {
+                      "kind": "button",
+                      "op": "reset",
+                      "label": [
+                        "载入最新设置",
+                        "Load latest settings"
+                      ]
+                    }
+                  ],
+                  "when": "conflict"
+                }
+              ]
+            },
+            {
+              "kind": "value",
+              "source": "sender",
+              "label": [
+                "发包鸣台",
+                "Sender"
+              ],
+              "empty": [
+                "选择在线鸣台",
+                "Select online Ming"
+              ],
+              "offline": [
+                "离线",
+                "Offline"
+              ]
+            },
+            {
+              "kind": "row",
+              "children": [
+                {
+                  "kind": "field",
+                  "key": "mac",
+                  "label": [
+                    "MAC",
+                    "MAC"
+                  ],
+                  "placeholder": [
+                    "02:11:22:33:44:55",
+                    "02:11:22:33:44:55"
+                  ]
+                },
+                {
+                  "kind": "button",
+                  "op": "wake",
+                  "label": [
+                    "发送唤醒包",
+                    "Send magic packet"
+                  ],
+                  "variant": "primary"
+                }
+              ]
+            },
+            {
+              "kind": "value",
+              "source": "delivery",
+              "states": {
+                "queued": [
+                  "等待鸣台领取",
+                  "Queued"
+                ],
+                "delivered": [
+                  "已下发，等待回执",
+                  "Delivered, awaiting receipt"
+                ],
+                "expired": [
+                  "回执超时，结果未知",
+                  "Timed out, result unknown"
+                ],
+                "failed": [
+                  "发送失败",
+                  "Send failed"
+                ],
+                "sent": [
+                  "唤醒包已发送，不代表设备已开机。",
+                  "Packet sent. Power-on is not confirmed."
+                ]
+              }
             }
           ],
           "api": 1
