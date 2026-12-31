@@ -958,7 +958,7 @@
       "id": "localsend",
       "name": "LocalSend",
       "target": "client",
-      "version": "2.1.1",
+      "version": "2.3.0",
       "summary": {
         "zh": "与附近及虚拟网络中的 LocalSend 设备互发文本、图片和文件，无需另装应用。",
         "en": "Exchange text, pictures and files with LocalSend devices on LAN and virtual networks."
@@ -1050,7 +1050,19 @@
               ]
             }
           ],
-          "api": 1
+          "api": 2,
+          "components": {
+            "schema": 1,
+            "worker": {
+              "runtime": "process",
+              "protocol": "ming.plugin.v2",
+              "version": "2.3.0"
+            },
+            "ui": {
+              "runtime": "nsh",
+              "api": "1.0"
+            }
+          }
         }
       }
     },
