@@ -224,7 +224,7 @@
       "id": "rayfish",
       "name": "Rayfish",
       "target": "both",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "summary": {
         "zh": "通过本机代理或 TCP 转发访问 .ray 设备，不修改系统 DNS。仅限 Linux x64 / arm64 普通用户。",
         "en": "Reach .ray devices via local proxies or TCP forwards without changing system DNS. Linux x64 / arm64, non-root only."
@@ -254,6 +254,295 @@
           "blocks": [
             {
               "kind": "sections"
+            }
+          ],
+          "web": [
+            {
+              "kind": "section",
+              "label": [
+                "本机代理",
+                "Local proxies"
+              ],
+              "children": [
+                {
+                  "kind": "text",
+                  "label": [
+                    "只监听 127.0.0.1。端口范围为 1024–65535，不能重复。",
+                    "Listens on 127.0.0.1 only. Choose distinct ports from 1024 to 65535."
+                  ]
+                },
+                {
+                  "kind": "fields",
+                  "children": [
+                    {
+                      "kind": "field",
+                      "key": "port",
+                      "label": [
+                        "SOCKS5 端口",
+                        "SOCKS5 port"
+                      ],
+                      "placeholder": [
+                        "1080",
+                        "1080"
+                      ]
+                    },
+                    {
+                      "kind": "field",
+                      "key": "http",
+                      "label": [
+                        "HTTP 端口（可选）",
+                        "HTTP port (optional)"
+                      ],
+                      "placeholder": [
+                        "8080",
+                        "8080"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "text",
+                  "label": [
+                    "用户名 ray。每次启动后，请在插件所在主机读取 rayfish/state/proxy-password。",
+                    "User: ray. After each start, read rayfish/state/proxy-password on the plugin host."
+                  ]
+                },
+                {
+                  "kind": "text",
+                  "label": [
+                    "停止代理后可编辑端口和转发规则。",
+                    "Stop the proxy to edit ports and forwards."
+                  ],
+                  "when": "live"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "label": [
+                "TCP 转发",
+                "TCP forwarding"
+              ],
+              "children": [
+                {
+                  "kind": "text",
+                  "label": [
+                    "格式：本机端口=主机.网络.ray:目标端口。转发不要求认证，本机其他用户也能访问。",
+                    "Use localPort=host.network.ray:port. Forwards are not authenticated and are accessible to other local users."
+                  ]
+                },
+                {
+                  "kind": "fields",
+                  "children": [
+                    {
+                      "kind": "field",
+                      "key": "forwards",
+                      "label": [
+                        "转发规则（最多 16 条）",
+                        "Forwarding rules (up to 16)"
+                      ],
+                      "placeholder": [
+                        "18080=nas.home.ray:80",
+                        "18080=nas.home.ray:80"
+                      ],
+                      "add": [
+                        "添加规则",
+                        "Add rule"
+                      ],
+                      "remove": [
+                        "移除规则",
+                        "Remove rule"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "row",
+                  "children": [
+                    {
+                      "kind": "button",
+                      "op": "save",
+                      "when": "idle",
+                      "label": [
+                        "保存设置",
+                        "Save settings"
+                      ],
+                      "variant": "secondary"
+                    },
+                    {
+                      "kind": "button",
+                      "op": "connect",
+                      "when": "idle",
+                      "label": [
+                        "启动代理",
+                        "Start proxy"
+                      ],
+                      "variant": "primary"
+                    },
+                    {
+                      "kind": "button",
+                      "op": "disconnect",
+                      "when": "live",
+                      "label": [
+                        "停止代理",
+                        "Stop proxy"
+                      ],
+                      "variant": "secondary"
+                    },
+                    {
+                      "kind": "feedback",
+                      "states": {
+                        "dirty": [
+                          "启动前请先保存更改。",
+                          "Save your changes before starting."
+                        ],
+                        "invalid": [
+                          "请检查端口、重复项和 .ray 地址。",
+                          "Check ports, duplicates and .ray addresses."
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "label": [
+                "加入网络",
+                "Join a network"
+              ],
+              "children": [
+                {
+                  "kind": "fields",
+                  "children": [
+                    {
+                      "kind": "field",
+                      "key": "code",
+                      "label": [
+                        "一次性邀请码或房间 ID",
+                        "One-time invite or room ID"
+                      ],
+                      "placeholder": [
+                        "",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "row",
+                  "children": [
+                    {
+                      "kind": "button",
+                      "op": "join",
+                      "when": "live",
+                      "label": [
+                        "加入网络",
+                        "Join network"
+                      ],
+                      "variant": "primary"
+                    },
+                    {
+                      "kind": "feedback",
+                      "states": {
+                        "insecure": [
+                          "请通过 HTTPS 或 localhost 输入邀请码。",
+                          "Use HTTPS or localhost to enter an invite."
+                        ],
+                        "busy": [
+                          "正在申请加入…",
+                          "Requesting access…"
+                        ],
+                        "failed": [
+                          "加入未确认，请检查邀请码和网络状态。",
+                          "Join not confirmed. Check your invite and network status."
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "when": "live"
+            },
+            {
+              "kind": "section",
+              "label": [
+                "网络与 Magic DNS",
+                "Networks & Magic DNS"
+              ],
+              "children": [
+                {
+                  "kind": "text",
+                  "label": [
+                    "通过 SOCKS5h 使用 .ray 名称。代理已启动不代表对端可达。",
+                    "Use .ray names with SOCKS5h. A running proxy does not imply peer reachability."
+                  ]
+                },
+                {
+                  "kind": "row",
+                  "children": [
+                    {
+                      "kind": "value",
+                      "source": "networks",
+                      "label": [
+                        "已加入",
+                        "Joined"
+                      ]
+                    },
+                    {
+                      "kind": "value",
+                      "source": "pending",
+                      "label": [
+                        "待批准",
+                        "Pending"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "repeat",
+                  "source": "peers",
+                  "empty": [
+                    "尚无节点",
+                    "No nodes yet"
+                  ],
+                  "children": [
+                    {
+                      "kind": "row",
+                      "children": [
+                        {
+                          "kind": "copy",
+                          "source": "peerAddress"
+                        },
+                        {
+                          "kind": "value",
+                          "source": "peerState",
+                          "states": {
+                            "local": [
+                              "本机",
+                              "Local"
+                            ],
+                            "active": [
+                              "已连接",
+                              "Connected"
+                            ],
+                            "idle": [
+                              "按需连接",
+                              "On demand"
+                            ],
+                            "offline": [
+                              "离线",
+                              "Offline"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "when": "live"
             }
           ],
           "api": 1
