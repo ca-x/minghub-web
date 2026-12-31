@@ -5,7 +5,7 @@
   "type":"object", "additionalProperties":false,
   "required":["schema","id","name","version","summary","runtime","license","platforms","adapter","target","management","execution","capabilities","settings","ui"],
   "properties":{
-    "schema":{"const":2}, "license":{"const":"official"}, "runtime":{"const":"rutis"},
+    "schema":{"const":2}, "license":{"const":"official"}, "runtime":{"enum":["rutis","nsh"]},
     "id":{
       "type":"string","pattern":"^[a-z][a-z0-9-]{0,51}$",
       "not":{"anyOf":[{"pattern":"\\s"},{"pattern":"^(com|lpt)[1-9]$"},{"enum":["registry","downloads","local","managed","constructor","prototype","con","aux","nul","prn"]}]}
@@ -21,7 +21,7 @@
       "properties":{
         "schema":{"const":2},"icon":{"enum":["layers","network","server","monitor","droplet","terminal","puzzle"]},
         "surfaces":{"type":"object"},
-        "panel":{"$ref":"#/$defs/panel","description":"Panel API 1. Older releases of the six built-in adapters may omit this property."}
+        "panel":{"$ref":"#/$defs/panel","description":"Panel API 1 or 2. Older releases of the six built-in adapters may omit this property."}
       }
     }
   },
@@ -129,10 +129,32 @@
         }}
       ]
     },
+    "components":{
+      "type":"object","additionalProperties":false,"required":["schema"],
+      "anyOf":[{"required":["worker"]},{"required":["ui"]}],
+      "properties":{
+        "schema":{"const":1},
+        "worker":{
+          "type":"object","additionalProperties":false,"required":["runtime","protocol","version"],
+          "properties":{
+            "runtime":{"const":"process"},"protocol":{"const":"ming.plugin.v2"},
+            "version":{
+              "$ref":"#/properties/version",
+              "description":"Release validation compares versions: never newer than the plugin. An older worker requires a client target with UI and a compatible signed worker."
+            }
+          }
+        },
+        "ui":{"const":{"runtime":"nsh","api":"1.0"}}
+      }
+    },
     "panel":{
       "type":"object","additionalProperties":false,"required":["api","blocks"],
+      "oneOf":[
+        {"properties":{"api":{"const":1}},"not":{"required":["components"]}},
+        {"properties":{"api":{"const":2}},"required":["components"]}
+      ],
       "properties":{
-        "api":{"const":1},
+        "api":{"enum":[1,2]},"components":{"$ref":"#/$defs/components"},
         "intro":{"$ref":"#/$defs/panelLabel"},"disableNote":{"$ref":"#/$defs/panelLabel"},"removeNote":{"$ref":"#/$defs/panelLabel"},
         "tabs":{"$ref":"#/$defs/named"},
         "fields":{"type":"array","maxItems":24,"uniqueItems":true,"items":{"$ref":"#/$defs/field"}},
@@ -149,6 +171,28 @@
     "commonManaged":{"properties":{"managed":{"items":{"$ref":"#/$defs/readOnlyBlock"}}}}
   },
   "allOf":[
+    {
+      "if":{"properties":{"runtime":{"const":"nsh"}}},
+      "then":{"properties":{
+        "adapter":{"const":"panel"},"capabilities":{"const":["panel.read"]},
+        "ui":{"required":["panel"],"properties":{"panel":{
+          "required":["components"],"properties":{"components":{"not":{"required":["worker"]}}}
+        }}}
+      }},
+      "else":{"properties":{"ui":{"properties":{"panel":{"properties":{
+        "components":{"required":["worker"]}
+      }}}}}}
+    },
+    {
+      "if":{"properties":{"ui":{"required":["panel"],"properties":{"panel":{
+        "required":["components"],"properties":{"components":{"required":["ui"]}}
+      }}}}},
+      "then":{"properties":{
+        "management":{"contains":{"const":"local"}},
+        "id":{"anyOf":[{"const":"neko-terminal"},{"pattern":"^[a-z][a-z0-9]*$"}],"not":{"enum":["nekoterminal","wol"]}},
+        "version":{"pattern":"^[0-9]{1,6}\\.[0-9]{1,3}\\.[0-9]{1,3}$","not":{"const":"0.0.0"}}
+      }}
+    },
     {"if":{"properties":{"management":{"contains":{"const":"server"}}}},"else":{"properties":{"ui":{"properties":{"panel":{"not":{"required":["web"]}}}}}}},
     {"if":{"properties":{"adapter":{"const":"terminal-handoff"}}},"else":{"properties":{"id":{"not":{"const":"neko-terminal"}}}}},
     {"if":{"properties":{"adapter":{"const":"transfer"}}},"else":{"properties":{

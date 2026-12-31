@@ -45,6 +45,19 @@ def manifest(version="2.10.0", pid="count-demo"):
     }
 
 
+def component(version="2.10.0", worker="2.10.0", ui=True, pid="counter"):
+    m = manifest(version, pid)
+    parts = {"schema": 1}
+    if worker is None:
+        m["runtime"] = "nsh"
+    else:
+        parts["worker"] = {"runtime": "process", "protocol": "ming.plugin.v2", "version": worker}
+    if ui:
+        parts["ui"] = {"runtime": "nsh", "api": "1.0"}
+    m["ui"]["panel"].update(api=2, components=parts)
+    return m
+
+
 def digest(data):
     return sha256(data).hexdigest()
 
@@ -83,14 +96,17 @@ class PluginIndex(unittest.TestCase):
         payload = idx.compact({"schema": 1, "releases": releases})
         return idx.envelope(payload, self.sign(payload))
 
-    def install_release(self, m):
+    def install_release(self, m, *, metadata_only=False):
         self.m = m
         self.tag = f"plugin-{m['id']}-v{m['version']}"
         self.bins = {p: self.tag + "-" + p + (".exe" if p == "windows-x64" else "") for p in m["platforms"]}
+        if metadata_only:
+            self.bins = {}
         self.data = {name: f"binary for {p}".encode() for p, name in self.bins.items()}
-        self.data["SHA256SUMS"] = b"".join(
-            f"{digest(data)}  {name}\n".encode() for name, data in self.data.items()
-        )
+        if self.bins:
+            self.data["SHA256SUMS"] = b"".join(
+                f"{digest(data)}  {name}\n".encode() for name, data in self.data.items()
+            )
         self.data.update(
             {
                 "plugin.json": json.dumps(m, ensure_ascii=False, indent=2).encode(),
@@ -146,6 +162,145 @@ class PluginIndex(unittest.TestCase):
 
     def publish(self):
         return idx.publish(self.tag, self.expected_sha, self.m["platforms"], self.packages)
+
+    def test_component_shape_and_versions(self):
+        m = component()
+        panel = m["ui"]["panel"]
+        parts = panel["components"]
+        worker = parts["worker"]
+        for bad in [
+            None, {}, {"schema": 1}, dict(parts, extra=True), dict(parts, schema=True),
+            dict(parts, schema=1.0), dict(parts, schema=2), dict(parts, ui=None),
+            dict(parts, ui=dict(parts["ui"], extra=1)), dict(parts, ui={"runtime": "nsh", "api": 1}),
+            dict(parts, worker=None), dict(parts, worker=dict(worker, url="other")),
+            dict(parts, worker=dict(worker, protocol="ming.plugin.v1")),
+            dict(parts, worker=dict(worker, runtime="nsh")),
+            dict(parts, worker=dict(worker, version="2.011.0")),
+            dict(parts, worker=dict(worker, version="2.11.0")),
+        ]:
+            with self.subTest(parts=bad), patch.dict(panel, components=bad), self.assertRaises(ValueError):
+                idx.tag_for(m)
+        for api in [1, 2.0, 3, True]:
+            with patch.dict(panel, api=api), self.assertRaises(ValueError):
+                idx.tag_for(m)
+        del panel["components"]
+        with self.assertRaises(ValueError):
+            idx.tag_for(m)
+        for bad in [
+            component(worker="2.9.0", ui=False),
+            dict(component(worker="2.9.0"), target="both"),
+            dict(component(), runtime="nsh"),
+            dict(manifest(), runtime="nsh"),
+        ]:
+            with self.assertRaises(ValueError):
+                idx.tag_for(bad)
+
+    def test_ui_identity_management_and_build_limits(self):
+        for pid in ["neko-terminal", "counter"]:
+            idx.tag_for(component("999999.999.999", None, pid=pid))
+        idx.tag_for(component("0.0.1", None))
+        idx.tag_for(dict(component(), management=["server", "local"], target="both"))
+        for pid in ["count-demo", "nekoterminal", "wol"]:
+            idx.tag_for(component(ui=False, pid=pid))
+            with self.assertRaises(ValueError):
+                idx.tag_for(component(pid=pid))
+        for v in ["0.0.0", "1000000.0.0", "1.1000.0", "1.0.1000"]:
+            with self.subTest(version=v), self.assertRaises(ValueError):
+                idx.tag_for(component(v, v))
+        for management in [["server"], ["managed"], "local"]:
+            with self.assertRaises(ValueError):
+                idx.tag_for(dict(component(), management=management))
+
+    def test_ui_only_round_trip_and_restrictions(self):
+        m = component(worker=None)
+        for change in [
+            {"runtime": "rutis"}, {"execution": "ming-agent"}, {"platforms": []},
+            {"capabilities": ["panel.read", "panel.action"]}, {"target": "server"},
+            {"adapter": "proxy", "ui": dict(m["ui"], icon="server")},
+        ]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                idx.tag_for(dict(m, **change))
+        self.install_release(m, metadata_only=True)
+        self.build()
+        self.assertEqual(self.publish(), self.receipt)
+        self.assertFalse((self.packages / idx.SUMS).exists())
+        self.append()
+        self.assertEqual(idx.history(), [{"manifest": m, "assets": {}}])
+        self.assertEqual(self.download.call_count, 3)
+        self.assertEqual(self.publish(), self.receipt)
+        idx.prepare(self.tag, self.expected_sha, self.receipt, self.payload)
+        self.assertFalse(self.payload.exists())
+        self.install_release(m)  # unexpected platform files and checksums
+        with self.assertRaisesRegex(ValueError, "release files"):
+            self.publish()
+        with self.assertRaisesRegex(ValueError, "asset set"):
+            self.readback()
+
+    def test_metadata_draft_uploads_only_manifest_settings_and_notices(self):
+        self.install_release(component(worker=None), metadata_only=True)
+        self.build()
+        draft = dict(self.release, draft=True, target_commitish="reviewed")
+        self.api.side_effect = [dict(draft, assets=[]), draft, self.release]
+        with patch.dict(os.environ, GITHUB_SHA="reviewed"):
+            self.assertEqual(self.publish(), self.receipt)
+        upload = self.gh.call_args_list[1].args
+        self.assertEqual(upload[:2], ("upload", self.tag))
+        self.assertEqual({p.name for p in upload[2:]}, {"plugin.json", "settings.json", "NOTICES.txt"})
+
+    def test_process_and_direct_reuse_round_trip(self):
+        self.install_release(component(ui=False))
+        self.append()
+        self.install_release(component("2.11.0", "2.11.0"))
+        self.append()
+        m = component("2.12.0", "2.10.0")  # older than the most recent worker
+        m.update(name="New", summary={"en": "Updated"})
+        m["ui"]["panel"]["blocks"] = []
+        self.install_release(m, metadata_only=True)
+        self.build()
+        self.assertEqual(self.publish(), self.receipt)
+        self.append()
+        first, second, reused = idx.history()
+        for entry in [first, second]:
+            self.assertEqual(set(entry["assets"]), set(m["platforms"]))
+        self.assertEqual(reused, {"manifest": m, "assets": {}})
+        self.assertEqual(idx.catalog_for(idx.history())["plugins"][-1], m)
+        chained = component("2.13.0", "2.12.0")
+        self.install_release(chained, metadata_only=True)
+        self.build()
+        self.gh.reset_mock()
+        with self.assertRaisesRegex(ValueError, "direct worker"):
+            self.publish()
+        self.gh.assert_not_called()
+        with self.assertRaisesRegex(ValueError, "direct worker"):
+            idx.prepare(self.tag, self.expected_sha, self.receipt, self.payload)
+        self.assertFalse(self.payload.exists())
+        with self.assertRaisesRegex(ValueError, "direct worker"):
+            idx.verify(self.signed([first, second, reused, self.readback()]))
+
+    def test_reuse_requires_identical_signed_contract_and_exact_assets(self):
+        old = manifest(pid="counter")
+        old["ui"]["panel"]["fields"] = [{"value": 1}]
+        self.install_release(old)
+        base = self.readback()
+        m = component("2.11.0")
+        m["ui"]["panel"]["fields"] = deepcopy(old["ui"]["panel"]["fields"])
+        reused = {"manifest": m, "assets": {}}
+        idx.verify(self.signed([base, reused]))  # legacy API 1 is a direct worker
+        for obj, change in [
+            (m, {"platforms": m["platforms"][:-1]}), (m, {"settings": {}}),
+            (m, {"capabilities": ["panel.action"]}), (m["ui"], {"surfaces": {}}),
+            (m["ui"]["panel"], {"fields": [{"value": True}]}),
+        ]:
+            with patch.dict(obj, change), self.assertRaisesRegex(ValueError, "contract changed"):
+                idx.verify(self.signed([base, reused]))
+        for bad in [
+            [reused], [base, dict(reused, manifest=dict(m, id="another"))],
+            [base, dict(reused, assets=base["assets"])],
+            [dict(base, manifest=component(worker=None))], [dict(base, manifest=component(), assets={})],
+            [{"manifest": component(worker=None), "assets": {}}, reused],
+        ]:
+            with self.assertRaises(ValueError):
+                idx.verify(self.signed(bad))
 
     def test_four_platform_round_trip_and_exact_retry(self):
         self.build()

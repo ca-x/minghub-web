@@ -36,6 +36,7 @@ jobs:
         run: |
           python3 -I scripts/plugin-index.py verify
           python3 -IB tests/test_plugin_index.py
+          python3 -IB tests/test_extension.py
   verify-signing:
     if: inputs.publish
     needs: check-index
@@ -62,6 +63,8 @@ jobs:
     outputs:
       plugin: ${{ steps.verify.outputs.plugin }}
       platforms: ${{ steps.verify.outputs.platforms }}
+      build_worker: ${{ steps.verify.outputs.build_worker }}
+      has_ui: ${{ steps.verify.outputs.has_ui }}
       manifest_sha256: ${{ steps.verify.outputs.manifest_sha256 }}
     steps:
       - name: Validate release inputs
@@ -95,6 +98,17 @@ jobs:
             [[ -f $file && -s $file && ! -L $file ]]
             cp "$file" "$dir/"
           done
+          # registry.py validated this exact release. Keep the declared matrix even without a build.
+          jq -er '
+            .ui.panel as $panel |
+            if $panel.api == 1 then
+              {build_worker: true, has_ui: (.id != "wol")}
+            elif $panel.api == 2 then
+              $panel.components as $parts |
+              {build_worker: ($parts.worker.version == .version), has_ui: ($parts | has("ui"))}
+            else error("unsupported panel API") end |
+            to_entries[] | "\(.key)=\(.value)"
+          ' "$dir/plugin.json" >> "$GITHUB_OUTPUT"
           if [[ $plugin == rayfish ]]; then
             cat plugins/rayfish/LICENSE >> "$dir/NOTICES.txt"
           fi
@@ -107,6 +121,7 @@ jobs:
           if-no-files-found: error
           retention-days: 5
   build:
+    if: needs.manifest.outputs.build_worker == 'true'
     needs: manifest
     environment: plugin-source
     timeout-minutes: 20
@@ -130,7 +145,12 @@ jobs:
           if-no-files-found: error
           retention-days: 5
   publish:
-    if: inputs.publish
+    # Only a deliberately skipped matrix can substitute for a successful build.
+    if: >-
+      !cancelled() && !failure() && inputs.publish &&
+      needs.manifest.result == 'success' && needs.verify-signing.result == 'success' &&
+      ((needs.manifest.outputs.build_worker == 'true' && needs.build.result == 'success') ||
+       (needs.manifest.outputs.build_worker == 'false' && needs.build.result == 'skipped'))
     needs: [manifest, build, verify-signing]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -173,7 +193,9 @@ jobs:
             --platforms "$PLATFORMS" --manifest-sha256 "$MANIFEST_SHA" >> "$GITHUB_OUTPUT"
 
   sign-index:
-    if: inputs.publish && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && !failure() && inputs.publish && github.ref == 'refs/heads/main' &&
+      needs.manifest.result == 'success' && needs.publish.result == 'success'
     needs: [manifest, publish]
     environment: plugin-signing
     # The default queue drops older pending tags. Serialize appends, not builds.
@@ -241,7 +263,7 @@ jobs:
           exit 1
 
   pages:
-    if: inputs.publish
+    if: ${{ !cancelled() && !failure() && inputs.publish && needs.sign-index.result == 'success' }}
     needs: sign-index
     runs-on: ubuntu-24.04
     permissions:
@@ -253,7 +275,9 @@ jobs:
         run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main
 
   extension:
-    if: inputs.publish && needs.manifest.outputs.plugin != 'wol'
+    if: >-
+      !cancelled() && !failure() && inputs.publish && needs.manifest.result == 'success' &&
+      needs.sign-index.result == 'success' && needs.manifest.outputs.has_ui == 'true'
     needs: [manifest, sign-index]
     runs-on: ubuntu-24.04
     permissions:

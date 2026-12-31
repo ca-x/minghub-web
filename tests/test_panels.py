@@ -43,6 +43,19 @@ def example():
     )
 
 
+WORKER = {"runtime": "process", "protocol": "ming.plugin.v2", "version": "2.10.0"}
+NSH = {"runtime": "nsh", "api": "1.0"}
+
+
+def component_example(**parts):
+    data = dict(example(), id="counter", version="2.10.0")
+    data["ui"]["panel"].update(api=2, components={"schema": 1, **parts})
+    if "worker" not in parts:
+        data.update(runtime="nsh", capabilities=["panel.read"])
+        data["ui"]["panel"]["blocks"] = []
+    return data
+
+
 class PanelSchemas(unittest.TestCase):
     def test_documented_example(self):
         doc = (PUBLIC.parent / "PANEL-V2.md").read_text(encoding="utf-8")
@@ -96,6 +109,113 @@ class PanelSchemas(unittest.TestCase):
                 panel["blocks"].pop()
                 panel["managed"] = [{"kind": "peers", "actions": ["ping"]}]
                 self.assertFalse(PLUGIN.is_valid(data))
+
+    def test_component_modes_and_legacy_runtime(self):
+        PLUGIN.validate(component_example(worker=WORKER))
+        PLUGIN.validate(component_example(worker=WORKER, ui=NSH))
+        PLUGIN.validate(component_example(worker=dict(WORKER, version="2.9.0"), ui=NSH))
+        PLUGIN.validate(component_example(ui=NSH))
+        legacy = read("schemas/plugin-v2.example.json")
+        legacy["ui"].pop("panel", None)
+        PLUGIN.validate(legacy)
+        self.assertFalse(PLUGIN.is_valid(dict(legacy, runtime="nsh")))
+        data = example()
+        self.assertFalse(PLUGIN.is_valid(dict(data, runtime="nsh")))
+        data["ui"]["panel"]["components"] = {"schema": 1, "worker": WORKER}
+        self.assertFalse(PLUGIN.is_valid(data))
+
+    def test_strict_components(self):
+        data = component_example(worker=WORKER, ui=NSH)
+        panel = data["ui"]["panel"]
+        parts = panel.pop("components")
+        self.assertFalse(PLUGIN.is_valid(data))
+        for bad in [
+            None,
+            {},
+            {"schema": 1},
+            {"worker": WORKER},
+            dict(parts, schema=True),
+            dict(parts, schema=2),
+            dict(parts, web=[]),
+            dict(parts, worker=None),
+            dict(parts, worker={}),
+            dict(parts, worker=dict(WORKER, path="binary")),
+            dict(parts, worker=dict(WORKER, runtime="rutis")),
+            dict(parts, worker=dict(WORKER, protocol="ming.plugin.v1")),
+            dict(parts, worker=dict(WORKER, version="2.09.0")),
+            dict(parts, worker=dict(WORKER, version="2.10.0-beta")),
+            dict(parts, ui=None),
+            dict(parts, ui={}),
+            dict(parts, ui=dict(NSH, extra=True)),
+            dict(parts, ui=dict(NSH, api=1.0)),
+            dict(parts, ui=dict(NSH, runtime="process")),
+        ]:
+            with self.subTest(components=bad):
+                panel["components"] = bad
+                self.assertFalse(PLUGIN.is_valid(data))
+        panel["components"] = parts
+        self.assertFalse(PLUGIN.is_valid(dict(data, runtime="nsh")))
+        panel["api"] = 3
+        self.assertFalse(PLUGIN.is_valid(data))
+
+    def test_ui_only_is_read_only_and_requires_platforms(self):
+        data = component_example(ui=NSH)
+        for change in [
+            {"runtime": "rutis"},
+            {"execution": "ming-agent"},
+            {"target": "server"},
+            {"capabilities": ["panel.read", "panel.action"]},
+            {"platforms": []},
+        ]:
+            with self.subTest(change=change):
+                self.assertFalse(PLUGIN.is_valid(dict(data, **change)))
+        data["ui"]["panel"]["blocks"].append(COMMAND)
+        self.assertFalse(PLUGIN.is_valid(data))
+        transfer = read("schemas/plugin-v2.example.json")
+        transfer["runtime"] = "nsh"
+        transfer["ui"]["panel"] = component_example(ui=NSH)["ui"]["panel"]
+        self.assertFalse(PLUGIN.is_valid(transfer))
+
+    def test_ui_identity_and_build_limits(self):
+        for data in [
+            component_example(ui=NSH),
+            component_example(worker=WORKER, ui=NSH),
+        ]:
+            for pid in ["nekoterminal", "wol", "count-demo"]:
+                with self.subTest(pid=pid):
+                    self.assertFalse(PLUGIN.is_valid(dict(data, id=pid)))
+            for version in ["0.0.0", "1000000.0.0", "1.1000.0", "1.0.1000", "01.0.0"]:
+                with self.subTest(version=version):
+                    self.assertFalse(PLUGIN.is_valid(dict(data, version=version)))
+        for version in ["0.0.1", "999999.999.999"]:
+            PLUGIN.validate(dict(component_example(ui=NSH), version=version))
+        worker = dict(WORKER, version="1.1000.0")
+        PLUGIN.validate(
+            dict(
+                component_example(worker=worker),
+                id="count-demo",
+                version=worker["version"],
+            )
+        )
+
+    def test_components_with_server_web_and_local_ui(self):
+        catalog = {m["id"]: m for m in read("plugins-v2.json")["plugins"]}
+        for pid in ("wol", "tailscale", "neko-terminal"):
+            data = catalog[pid]
+            parts = {"schema": 1, "worker": dict(WORKER, version=data["version"])}
+            panel = data["ui"]["panel"] = {"api": 2, "components": parts, "blocks": []}
+            if pid != "neko-terminal":
+                panel["web"] = [{"kind": "future", "options": {"key": "port"}}]
+            PLUGIN.validate(data)
+            parts["ui"] = NSH
+            if pid == "wol":
+                self.assertFalse(PLUGIN.is_valid(data))
+                continue
+            PLUGIN.validate(data)
+            panel["web"] = (
+                [{"kind": "future"}] if pid == "neko-terminal" else [{"kind": 1}]
+            )
+            self.assertFalse(PLUGIN.is_valid(data))
 
     def test_adapter_contract_and_command_permission(self):
         data = example()

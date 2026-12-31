@@ -112,7 +112,60 @@ def version(text):
     return parts
 
 
-def tag_for(m):
+def worker_version(m):
+    """Validate the component contract and return the selected process version, if any."""
+    panel = m["ui"]["panel"]
+    current = version(m["version"])
+    if panel["api"] == 1:
+        require("components" not in panel and m["runtime"] == "rutis", "expected API 1 process")
+        return m["version"]
+
+    parts = panel.get("components")
+    require(
+        isinstance(parts, dict)
+        and {"schema"} < parts.keys() <= {"schema", "worker", "ui"}
+        and type(parts["schema"]) is int
+        and parts["schema"] == 1,
+        "expected Component v1",
+    )
+    if "ui" in parts:
+        pid = m["id"]
+        major, minor, patch = current
+        require(
+            parts["ui"] == {"runtime": "nsh", "api": "1.0"}
+            and isinstance(m["management"], list)
+            and "local" in m["management"]
+            and ("-" not in pid or pid == "neko-terminal")
+            and pid not in {"nekoterminal", "wol"}
+            and major < 1_000_000 and max(minor, patch) < 1000
+            and major * 1_000_000 + minor * 1000 + patch > 0,
+            "unsupported NSH UI",
+        )
+    if "worker" not in parts:
+        require(
+            m["adapter"] == "panel" and m["runtime"] == "nsh"
+            and m["target"] == "client" and m["execution"] == "host"
+            and m["capabilities"] == ["panel.read"],
+            "expected read-only UI-only panel",
+        )
+        return None
+
+    worker = parts["worker"]
+    require(
+        m["runtime"] == "rutis" and isinstance(worker, dict)
+        and worker.keys() == {"runtime", "protocol", "version"}
+        and worker["runtime"] == "process" and worker["protocol"] == "ming.plugin.v2",
+        "unsupported worker",
+    )
+    selected = version(worker["version"])
+    require(selected <= current, "worker newer than plugin")
+    if selected < current:
+        require("ui" in parts and m["target"] == "client", "worker reuse requires client UI")
+    return worker["version"]
+
+
+def validate_manifest(m):
+    """Return the release tag and selected worker version (None for UI-only)."""
     # The pinned source registry validates the adapter and panel contract. Bind
     # that *complete* manifest to this build and to the host's file naming rules.
     require(
@@ -120,7 +173,6 @@ def tag_for(m):
         and m.keys() == FIELDS
         and type(m["schema"]) is int
         and m["schema"] == 2
-        and m["runtime"] == "rutis"
         and m["license"] == "official",
         "invalid native manifest",
     )
@@ -129,7 +181,6 @@ def tag_for(m):
         isinstance(pid, str) and re.fullmatch("[a-z][a-z0-9-]{0,51}", pid) and pid not in RESERVED,
         "invalid plugin id",
     )
-    version(m["version"])
     platforms = m["platforms"]
     require(
         isinstance(platforms, list)
@@ -140,20 +191,45 @@ def tag_for(m):
     )
     ui = m["ui"]
     require(
-        ui.keys() == {"schema", "icon", "surfaces", "panel"}
+        isinstance(ui, dict)
+        and ui.keys() == {"schema", "icon", "surfaces", "panel"}
         and ui["schema"] == 2
         and m["adapter"] in ICONS
         and ui["icon"] == ICONS[m["adapter"]]
-        and positive(ui["panel"]["api"])
-        and isinstance(ui["panel"]["blocks"], list),
+        and isinstance(ui["panel"], dict)
+        and positive(ui["panel"].get("api"), 2)
+        and isinstance(ui["panel"].get("blocks"), list),
         "invalid panel",
     )
-    return f"plugin-{pid}-v{m['version']}"
+    selected = worker_version(m)
+    return f"plugin-{pid}-v{m['version']}", selected
+
+
+def tag_for(m):
+    tag, _ = validate_manifest(m)
+    return tag
 
 
 def binaries(manifest):
-    tag = tag_for(manifest)
+    tag, selected = validate_manifest(manifest)
+    if selected != manifest["version"]:
+        return {}
     return {p: f"{tag}-{p}" + (".exe" if p == "windows-x64" else "") for p in manifest["platforms"]}
+
+
+def worker_contract(m):
+    # Preserve absent vs null fields, array ordering and JSON number/boolean types.
+    contract = {k: v for k, v in m.items() if k not in {"version", "name", "summary"}}
+    panel = m["ui"]["panel"]
+    contract["ui"] = dict(m["ui"], panel={"fields": panel["fields"]} if "fields" in panel else {})
+    return compact(contract, sort=True)
+
+
+def check_reuse(m, selected, workers):
+    if selected is not None and selected != m["version"]:
+        base = workers.get((m["id"], selected))
+        require(base is not None, "missing signed direct worker")
+        require(worker_contract(base) == worker_contract(m), "worker contract changed")
 
 
 def check_log(log):
@@ -166,10 +242,13 @@ def check_log(log):
         "invalid index",
     )
     latest = {}
+    workers = {}
     for entry in log["releases"]:
         require(entry.keys() == {"manifest", "assets"}, "invalid release")
         m, assets = entry["manifest"], entry["assets"]
-        tag_for(m)
+        _, selected = validate_manifest(m)
+        check_reuse(m, selected, workers)
+        platforms = set(m["platforms"]) if selected == m["version"] else set()
         prev = latest.get(m["id"])
         if prev:
             require(
@@ -177,7 +256,9 @@ def check_log(log):
                 "adapter changed or non-increasing version",
             )
         latest[m["id"]] = m
-        require(assets.keys() == set(m["platforms"]), "incomplete platform set")
+        require(isinstance(assets, dict) and assets.keys() == platforms, "incomplete platform set")
+        if assets:
+            workers[m["id"], m["version"]] = m
         ids = set()
         for asset in assets.values():
             require(
@@ -244,14 +325,21 @@ def project(releases, manifest):
     """Return the next marketplace, or None for a retry of a signed version."""
     catalog = catalog_for(releases)
     pid, new = manifest["id"], version(manifest["version"])
+    workers = {}
     for release in releases:
         old = release["manifest"]
         if old["id"] != pid:
             continue
+        if release["assets"]:
+            workers[pid, old["version"]] = old
         if version(old["version"]) == new:
             require(compact(old, sort=True) == compact(manifest, sort=True), "conflicting signed manifest")
             return None
         require(version(old["version"]) < new and old["adapter"] == manifest["adapter"], "stale release")
+    # History was verified before projection. Only releases with their own
+    # platform pins can supply a worker; never follow another reference.
+    _, selected = validate_manifest(manifest)
+    check_reuse(manifest, selected, workers)
     plugins = catalog["plugins"]
     for i, old in enumerate(plugins):
         if old["id"] == pid:
@@ -328,14 +416,15 @@ def publish(tag, manifest_sha, platforms, packages):
     for name, path in paths.items():
         data = read(path, METADATA.get(name, MAX_BINARY))
         expected[name] = {"size": len(data), "sha256": sha(data)}
-    sums = checksums(names.values(), expected)
-    paths[SUMS] = packages / SUMS
-    if paths[SUMS].exists():
-        require(read(paths[SUMS], 4096) == sums, "stale local checksums")
-    else:
-        with paths[SUMS].open("xb") as stream:
-            stream.write(sums)
-    expected[SUMS] = {"size": len(sums), "sha256": sha(sums)}
+    if names:
+        sums = checksums(names.values(), expected)
+        paths[SUMS] = packages / SUMS
+        if paths[SUMS].exists():
+            require(read(paths[SUMS], 4096) == sums, "stale local checksums")
+        else:
+            with paths[SUMS].open("xb") as stream:
+                stream.write(sums)
+        expected[SUMS] = {"size": len(sums), "sha256": sha(sums)}
 
     def lookup():
         # Unlike the REST tag endpoint, gh release view can also locate a draft.
@@ -372,7 +461,7 @@ def publish(tag, manifest_sha, platforms, packages):
             os.environ["GITHUB_SHA"],
             "--latest=false",
             "--title",
-            f"{m['id']} v{m['version']} · Rutis",
+            f"{m['id']} v{m['version']} · {'Rutis' if names else 'NSH'}",
             "--notes-file",
             meta / "README.md",
         )
@@ -432,8 +521,10 @@ def readback(tag, manifest_sha, receipt):
     m = parse(raw)
     require(tag_for(m) == tag, "manifest tag mismatch")
     names = binaries(m)
-    require(files.keys() == {*names.values(), *METADATA, SUMS}, "wrong release asset set")
-    require(checked(SUMS, 4096) == checksums(names.values(), files), "SHA256SUMS mismatch")
+    expected = {*names.values(), *METADATA, SUMS} if names else set(METADATA)
+    require(files.keys() == expected, "wrong release asset set")
+    if names:
+        require(checked(SUMS, 4096) == checksums(names.values(), files), "SHA256SUMS mismatch")
     for name, limit in METADATA.items():
         if name != "plugin.json":
             checked(name, limit)

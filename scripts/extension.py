@@ -23,11 +23,53 @@ def identity(tag, sha):
     match = re.fullmatch(r"plugin-([a-z][a-z0-9-]{0,51})-v([0-9]+\.[0-9]+\.[0-9]+)", tag)
     require(match)
     plugin, version = match.groups()
+    require(("-" not in plugin or plugin == "neko-terminal") and plugin not in {"wol", "nekoterminal"})
     major, minor, patch = parts = tuple(map(int, version.split(".")))
     build = major * 1000000 + minor * 1000 + patch
-    require(version == ".".join(map(str, parts)) and max(minor, patch) < 1000 and 0 < build < 2**64)
+    require(
+        version == ".".join(map(str, parts)) and major < 1_000_000
+        and max(minor, patch) < 1000 and build > 0
+    )
     app_id = HOST + ".ext." + ("nekoterminal" if plugin == "neko-terminal" else plugin)
     return plugin, {"id": app_id, "version": version, "build": build}
+
+
+def signed_manifest(plugin, version):
+    # extensions.yml verifies the entire signed history first, in both jobs.
+    # Stage runs from RUNNER_TEMP, not the website checkout.
+    index = Path(__file__).resolve().parents[1] / "public/plugin-index-v1.json"
+    payload = json.loads(index.read_bytes())["payload"]
+    matches = [
+        r["manifest"] for r in json.loads(payload)["releases"]
+        if r["manifest"]["id"] == plugin and r["manifest"]["version"] == version
+    ]
+    require(len(matches) == 1)
+    manifest = matches[0]
+    panel = manifest["ui"]["panel"]
+    require(type(panel["api"]) is int)
+    if panel["api"] == 1:
+        require("components" not in panel and plugin != "wol")
+    else:
+        parts = panel.get("components")
+        require(
+            panel["api"] == 2 and isinstance(parts, dict)
+            and {"schema", "ui"} <= parts.keys() <= {"schema", "worker", "ui"}
+            and type(parts["schema"]) is int and parts["schema"] == 1
+            and parts["ui"] == {"runtime": "nsh", "api": API}
+            and isinstance(manifest.get("management"), list) and "local" in manifest["management"]
+        )
+    return manifest
+
+
+def check_source(data, signed):
+    def unique(pairs):
+        obj = dict(pairs)
+        require(len(obj) == len(pairs))
+        return obj
+
+    # Compare the full declaration, independent of formatting or object key order.
+    source = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
+    require(json.dumps(source, sort_keys=True) == json.dumps(signed, sort_keys=True))
 
 
 def check_app(app, expected):
@@ -57,17 +99,24 @@ def stage(repo, destination, plugin, expected):
 
     require(git("rev-parse", "FETCH_HEAD^{commit}").decode().strip() == os.environ["SOURCE_SHA"])
     entry = Path("plugins", plugin, "extension")
-    tree = git("ls-tree", "-rz", "FETCH_HEAD", "--", entry, "sdk")
+    manifest = entry.parent / "plugin.json"
+    signed = signed_manifest(plugin, expected["version"])
+    tree = git("ls-tree", "-rz", "FETCH_HEAD", "--", manifest, entry, "sdk")
+    matched = False
     ui = False
     for record in tree.split(b"\0")[:-1]:
         info, name = record.split(b"\t", 1)
         path = Path(name.decode())
-        if path != entry / "nsh.json" and path.suffix not in (".ts", ".tsx"):
+        if path not in (manifest, entry / "nsh.json") and path.suffix not in (".ts", ".tsx"):
             continue
         mode, kind, oid = info.split()
         require(mode in (b"100644", b"100755") and kind == b"blob")
         require(not path.is_absolute() and ".." not in path.parts)
         data = git("cat-file", "blob", oid)
+        if path == manifest:
+            check_source(data, signed)
+            matched = True
+            continue
         if path == entry / "nsh.json":
             app = json.loads(data)
             check_app(app, expected)
@@ -77,6 +126,7 @@ def stage(repo, destination, plugin, expected):
         target = destination / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+    require(matched)
     for name in ("App.tsx", "nsh.json"):
         require((destination / entry / name).is_file())
     if ui:
@@ -102,14 +152,7 @@ def stage(repo, destination, plugin, expected):
 def main(command, *args):
     plugin, expected = identity(os.environ["RELEASE_TAG"], os.environ["SOURCE_SHA"])
     if command == "index":
-        # The workflow verifies the signature first.
-        index = json.loads(Path("public/plugin-index-v1.json").read_text())
-        require(
-            any(
-                r["manifest"]["id"] == plugin and r["manifest"]["version"] == expected["version"]
-                for r in json.loads(index["payload"])["releases"]
-            )
-        )
+        signed_manifest(plugin, expected["version"])
         print(plugin)
     elif command == "stage":
         stage(Path(args[0]), Path(args[1]), plugin, expected)

@@ -37,7 +37,7 @@
 
 ## 面板结构
 
-- `api: 1` 和 `blocks` 必填。`blocks` 和可选的只读 `managed` 各最多 32 项，允许空数组。`fields` 最多 24 项；如有 `tabs`，提供 1–6 个 `{key,label}`。可选文案为 `intro`、`disableNote` 和 `removeNote`。整个面板的紧凑 UTF-8 JSON 不超过 64 KiB。
+- `api`（1 或 2）和 `blocks` 必填。API 2 必须带 [components 声明](PLUGIN-OPTIONS.md)，API 1 不允许 `components`。`blocks` 和可选的只读 `managed` 各最多 32 项，允许空数组。`fields` 最多 24 项；如有 `tabs`，提供 1–6 个 `{key,label}`。可选文案为 `intro`、`disableNote` 和 `removeNote`。整个面板的紧凑 UTF-8 JSON 不超过 64 KiB。
 - 面板文案（包括 `label`、`hint`、`placeholder`、`confirm`）一律是 `[中文, English]`，每种语言 1–512 个字符，不允许纯空白、控制字符或双向文本控制符。`key`、`source`、`action` 等标识符匹配 `^[a-z][a-zA-Z0-9_]{0,39}$`；保留 `constructor`、`prototype`、`authKey`、`code`、`revision`、`op`、`id`。
 - Block 可带 `tab`（指向已声明的页签）或 `when: {key,equals}`（字段值严格匹配时显示）。所有页签都要使用。字段也可带 `when`，只能引用前面已声明的字段。`equals` 必须是对应字段可以接受的值，不做字符串与数值转换。
 - `managed` 只展示信息，不接受 `tab`、`when`、表单、动作或密钥输入。通用只读组件为 `heading`、`note`、`metric`、`progress`、`list`、`table`。

@@ -13,12 +13,14 @@
 
 宿主读取 `main/public/plugin-index-v1.json`，不是从 [展示目录](public/plugins-v2.json) 获取执行权限。外层只有 `payload`（字符串）和 `signature`（64 字节签名的 128 位小写十六进制表示）。签名输入是解码后的 `payload` 的 UTF-8 原始字节：紧凑 JSON，不转义中文，无 BOM、缩进或结尾换行；不是外层 JSON，也不是预哈希。空种子的输入为 `{"schema":1,"releases":[]}`。
 
-`releases` 每条只有 `manifest`（完整的 V2 `plugin.json`，包括 `ui.panel`）和 `assets`。每个声明平台恰好一个 `{"id":正整数,"sha256":"64 位小写十六进制"}`；`id` 是 GitHub **附件** ID，不是 Release ID。没有 URL、命令、下载令牌或额外运行参数。索引文件最多 4 MiB、2048 条记录，目录最多 200 个插件。同一 ID 必须保持适配器不变，版本按三段数字严格递增。
+`releases` 每条只有 `manifest`（完整的 V2 `plugin.json`，包括 `ui.panel`）和 `assets`。构建新 Worker 时每个声明平台恰好一个 `{"id":正整数,"sha256":"64 位小写十六进制"}`；`id` 是 GitHub **附件** ID，不是 Release ID。[Panel API 2](PLUGIN-OPTIONS.md) 的纯页面或复用旧 Worker 版本使用 `assets: {}`，仅发布元数据，不生成新进程附件。没有 URL、命令、下载令牌或额外运行参数。索引文件最多 4 MiB、2048 条记录，目录最多 200 个插件。同一 ID 必须保持适配器不变，版本按三段数字严格递增。
 
 1. `check-index` 用公钥验签、确认展示目录与各插件最新签名记录一致并运行离线测试。仅正式发版时，独立只读任务 `verify-signing` 从环境密钥导出公钥做比对，失败则阻止发布附件。`manifest` 和 `build` 在独立 runner 核对私有提交、清单、平台矩阵和各平台本次构建二进制的 `--manifest`、`--settings`。清单原文件 SHA-256 作为 job 输出传递。
 2. `publish` 只处理构建文件，先核对旧索引和版本，再暂存草稿，不更改 Latest。二进制名为 `plugin-<id>-vX.Y.Z-<platform>`，仅 `windows-x64` 加 `.exe`；每个文件非空且不超过 64 MiB。另发布 `plugin.json`、`settings.json`、`NOTICES.txt`、`SHA256SUMS`。校验和按清单平台顺序，每行是小写摘要、两个空格、完整文件名、LF，只列二进制。逐项比对 GitHub 的上传状态、大小和 `sha256:` 摘要后，把所有文件名、ID、大小和摘要的联合 SHA-256 传给签名 job。
 3. 发布成功后自动排队执行 `sign-index`，不监听任意手工上传的 Release。此 job 只检出官网，检查脚本、公钥和工作流与派发时一致。`prepare` 只接受已发布、非预发布、同标签且附件集合完全一致的 Release。按 ID 从固定仓库回读每个附件，复核大小、字节摘要、`SHA256SUMS`、私有清单摘要及下载前后的联合摘要。下载内容只当数据，不解压、不执行，不加载私有仓库代码或构建 artifact。
 4. 在此 job 中仅签名 step 获得私钥，直接通过标准输入交给系统 OpenSSL `pkeyutl -sign -rawin`。Python 从不读取发布私钥。`finish` 再用公钥验签，确认旧记录是完整前缀且仅追加一条，再把最新清单按 ID 更新到展示目录。两文件在**同一提交**快进推送。最后显式派发 `pages.yml`（`GITHUB_TOKEN` 推送不能依赖普通 push 触发器）。
+
+5. 有桌面 UI 的插件另行派发 `extensions.yml`。对照已签名的同 ID、同版本完整清单，从私有标签打包 JS/TSX，验签后发布 `extension-<id>-vX.Y.Z`。独立附件不是第二个市场条目；必须确认页面发布成功。
 
 ## 失败恢复
 
