@@ -433,7 +433,7 @@
       "id": "neko-terminal",
       "name": "Neko Terminal",
       "target": "client",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "summary": {
         "zh": "用本机的小橘终端打开虚拟网络中的设备。连接前仍需在小橘终端中完成身份验证。",
         "en": "Open a device on your virtual network in Neko Terminal on this computer. Authentication is still required in Neko Terminal."
