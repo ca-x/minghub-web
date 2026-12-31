@@ -13,7 +13,7 @@
       "id": "tailscale",
       "name": "Tailscale",
       "target": "both",
-      "version": "2.1.2",
+      "version": "2.3.0",
       "summary": {
         "zh": "独立连接 Tailnet，识别 MagicDNS 名称、探测链路并接入指定的 TCP 服务。",
         "en": "Join a tailnet, recognize MagicDNS names, probe peers and access a shared TCP service."
@@ -404,7 +404,19 @@
               ]
             }
           ],
-          "api": 1
+          "api": 2,
+          "components": {
+            "schema": 1,
+            "worker": {
+              "runtime": "process",
+              "protocol": "ming.plugin.v2",
+              "version": "2.3.0"
+            },
+            "ui": {
+              "runtime": "nsh",
+              "api": "1.0"
+            }
+          }
         }
       }
     },
