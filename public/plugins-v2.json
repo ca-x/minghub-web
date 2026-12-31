@@ -420,7 +420,7 @@
       "id": "wol",
       "name": "Wake-on-LAN",
       "target": "server",
-      "version": "2.1.2",
+      "version": "2.3.0",
       "summary": {
         "zh": "在鸣枢「插件管理 → 已安装 → Wake-on-LAN」展开「插件设置」，选择与目标设备同一局域网的在线鸣台并保存，再发送唤醒包。",
         "en": "In MingHub, go to Plugin management → Installed → Wake-on-LAN. Open Plugin settings, select an online Ming sender on the target LAN and save before sending."
@@ -607,7 +607,15 @@
               }
             }
           ],
-          "api": 1
+          "api": 2,
+          "components": {
+            "schema": 1,
+            "worker": {
+              "runtime": "process",
+              "protocol": "ming.plugin.v2",
+              "version": "2.3.0"
+            }
+          }
         }
       }
     },
