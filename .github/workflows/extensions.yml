@@ -1,7 +1,7 @@
 name: Release Ming extension
 on:
   workflow_dispatch:
-    inputs: &inputs
+    inputs:
       tag:
         description: Published plugin-<id>-vX.Y.Z
         type: string
@@ -10,8 +10,6 @@ on:
         description: Full private plugin commit SHA
         type: string
         required: true
-  workflow_call:
-    inputs: *inputs
 permissions:
   contents: read
 concurrency:
