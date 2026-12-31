@@ -13,7 +13,7 @@
       "id": "tailscale",
       "name": "Tailscale",
       "target": "both",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "summary": {
         "zh": "独立连接 Tailnet，识别 MagicDNS 名称、探测链路并接入指定的 TCP 服务。",
         "en": "Join a tailnet, recognize MagicDNS names, probe peers and access a shared TCP service."
