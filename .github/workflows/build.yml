@@ -459,6 +459,36 @@ jobs:
             done
           done
           exit "$failed"
+  paired-hub:
+    # A release that raises the client floor must not strand existing users.
+    # The downstream workflow independently checks out the Hub tag and verifies its SHA.
+    needs: [release, publish-mobile]
+    if: ${{ !cancelled() && needs.release.result == 'success' && github.event.action == 'ming-release' && github.event.client_payload.hub_tag != '' }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require downloadable signed updates, CLI and both mobile builds before dispatching MingHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HUB_TAG: ${{ github.event.client_payload.hub_tag }}
+        run: |
+          set -euo pipefail
+          [[ $HUB_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ $RELEASE_TAG == ming-v* ]]
+          version=${RELEASE_TAG#ming-v}
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > release.json
+          jq -e '(.draft or .prerelease) | not' release.json
+          jq -r '.assets[] | select(.state=="uploaded" and .size>0) | .name' release.json > assets
+          for asset in latest.json latest.json.sig SHA256SUMS ming-setup.exe \
+            ming-"$version"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip} \
+            ming-cli-{x86_64,aarch64}-{apple-darwin.tar.gz,pc-windows-msvc.zip,unknown-linux-gnu.tar.gz,unknown-linux-musl.tar.gz} \
+            ming-android-arm64-debug.apk{,.sha256} ming-ios-unsigned.zip{,.sha256}; do
+            grep -Fx "$asset" assets || { echo "Missing $asset; withholding Hub release"; exit 1; }
+          done
+          gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=ming-release \
+            -f "client_payload[tag]=$HUB_TAG" -f "client_payload[sha]=$SOURCE_SHA"
   refresh-pages:
     needs: [publish, release, publish-mobile]
     if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.release.result == 'success') }}
